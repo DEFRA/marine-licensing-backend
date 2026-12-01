@@ -371,6 +371,18 @@ const config = convict({
         format: String,
         default: 'f9f8a410-b25f-4938-9754-a58c6a693833',
         env: 'NOTIFY_MARINE_LICENCE_RESUBMIT_SITE_NOTICE_EVIDENCE_TEMPLATE_ID'
+      },
+      notifyRequestForAdvice: {
+        doc: 'Notify template ID for an email asking the applicant for the request for advice',
+        format: String,
+        default: '18fbcdf3-731a-4028-abf0-747a90a4170b',
+        env: 'NOTIFY_MARINE_LICENCE_REQUEST_FOR_ADVICE_TEMPLATE_ID'
+      },
+      notifyApplicationNotification: {
+        doc: 'Notify template ID for an email asking the applicant for the application notification',
+        format: String,
+        default: 'a09b4129-06bd-48d6-8cee-c235d4fd5d47',
+        env: 'NOTIFY_MARINE_LICENCE_APPLICATION_NOTIFICATION_TEMPLATE_ID'
       }
     }
   },
