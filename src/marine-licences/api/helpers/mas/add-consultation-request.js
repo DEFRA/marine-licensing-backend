@@ -43,14 +43,18 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
       { returnDocument: 'after' }
     )
 
-    for (const consultee of result ? consultees : []) {
-      await sendConsultationRequestEmail({
-        consultationType: consultee.consultationType,
-        consulteeId: consultee.organisationId,
-        applicationReference,
-        projectName: result.projectName,
-        marinePlanAreas: result.marinePlanAreas
-      })
+    if (result) {
+      const { projectName, marinePlanAreas } = result
+
+      for (const consultee of consultees) {
+        await sendConsultationRequestEmail({
+          consultationType: consultee.consultationType,
+          consulteeId: consultee.organisationId,
+          applicationReference,
+          projectName,
+          marinePlanAreas
+        })
+      }
     }
   } catch (error) {
     logger.error(
