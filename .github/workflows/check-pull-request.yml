@@ -38,9 +38,9 @@ jobs:
         run: |
           TODAY=$(date -u +%F)
           # Temporary cross-spawn allowlist in .audit-ci.jsonc — revisit/remove by this date
-          CROSS_SPAWN_EXPIRES_ON=2026-12-08
-          if ! [[ "$TODAY" < "$CROSS_SPAWN_EXPIRES_ON" ]]; then
-            echo "::error::Temporary npm audit allowlist for GHSA-ghv9-86vm-4v8m expired on ${CROSS_SPAWN_EXPIRES_ON}. Vet cross-spawn >=7.1.0 and replace with an npm override."
+          EXPIRES_ON=2026-12-08
+          if ! [[ "$TODAY" < "$EXPIRES_ON" ]]; then
+            echo "::error::Temporary npm audit allowlist for GHSA-ghv9-86vm-4v8m expired on ${EXPIRES_ON}. Vet cross-spawn >=7.1.0 and replace with an npm override."
             exit 1
           fi
           npm run audit
