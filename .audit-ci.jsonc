@@ -1,14 +1,9 @@
 {
   "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",
-  // Temporary allowlist: picomatch GHSA-fc5q-39xc-vjpf — no patched release (<=4.0.7, 2.x included).
-  // Transitive via vitest/vite and neostandard (eslint). Dev tooling only; npm audit --omit=dev is clean.
-  // Expiry enforced in check-pull-request.yml (2026-12-18).
-  // Remove this entry once picomatch ships a fix or the advisory is withdrawn.
-  //
   // Temporary allowlist: cross-spawn GHSA-ghv9-86vm-4v8m — Windows-only command injection (<7.1.0).
   // Transitive via audit-ci and eslint. Dev tooling only.
   // Patched releases are under 7 days old, so not yet adopted.
   // Expiry enforced in check-pull-request.yml (2026-12-08); replace with an npm override once vetted.
   "high": true,
-  "allowlist": ["GHSA-fc5q-39xc-vjpf", "GHSA-ghv9-86vm-4v8m"]
+  "allowlist": ["GHSA-ghv9-86vm-4v8m"]
 }
