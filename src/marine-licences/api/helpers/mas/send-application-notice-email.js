@@ -8,6 +8,8 @@ import { MAS_CONSULTATION_APPLICATION_TYPES } from '../../../constants/marine-li
 
 const listFormat = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 
+const DEFAULT_CONSULTATION_DURATION_DAYS = 14
+
 const formatClosingDate = (consultationStartDate, duration) =>
   consultationStartDate && Number.isInteger(duration)
     ? format(addDays(new Date(consultationStartDate), duration), 'd MMMM yyyy')
@@ -38,7 +40,7 @@ export const sendConsultationRequestEmail = async ({
   consultationType,
   consulteeId,
   consultationStartDate,
-  duration,
+  duration = DEFAULT_CONSULTATION_DURATION_DAYS,
   marinePlanAreas = []
 }) => {
   const { marineLicence } = config.get('notify')
