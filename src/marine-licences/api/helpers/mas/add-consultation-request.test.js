@@ -110,7 +110,9 @@ describe('addConsultationRequest', async () => {
       consulteeId: consultee.organisationId,
       applicationReference: body.applicationReference,
       projectName: 'Test project',
-      marinePlanAreas
+      marinePlanAreas,
+      consultationStartDate: body.consultationStartDate,
+      duration: body.duration
     })
   })
 

@@ -1,9 +1,17 @@
 import Wreck from '@hapi/wreck'
+import { addDays, format } from 'date-fns'
 import { config } from '../../../../config.js'
 import { sendEmail } from '../../../../shared/helpers/email.js'
 import { getDynamicsAccessToken } from '../../../../shared/common/helpers/dynamics/get-access-token.js'
 import { dynamicsHeaders } from '../../../../shared/common/helpers/dynamics/get-contact-details.js'
 import { MAS_CONSULTATION_APPLICATION_TYPES } from '../../../constants/marine-licence.js'
+
+const listFormat = new Intl.ListFormat('en-GB', { type: 'conjunction' })
+
+const formatClosingDate = (consultationStartDate, duration) =>
+  consultationStartDate && Number.isInteger(duration)
+    ? format(addDays(new Date(consultationStartDate), duration), 'd MMMM yyyy')
+    : ''
 
 const getConsulteeAccount = async (consulteeId) => {
   const {
@@ -28,7 +36,10 @@ export const sendConsultationRequestEmail = async ({
   applicationReference,
   projectName,
   consultationType,
-  consulteeId
+  consulteeId,
+  consultationStartDate,
+  duration,
+  marinePlanAreas = []
 }) => {
   const { marineLicence } = config.get('notify')
 
@@ -49,7 +60,13 @@ export const sendConsultationRequestEmail = async ({
   await sendEmail({
     templateId,
     userEmail,
-    personalisation: { name, applicationReference, projectName },
+    personalisation: {
+      name,
+      applicationReference,
+      projectName,
+      marinePlanAreas: listFormat.format(marinePlanAreas),
+      closingDate: formatClosingDate(consultationStartDate, duration)
+    },
     applicationReference,
     projectType: 'marine-licence'
   })

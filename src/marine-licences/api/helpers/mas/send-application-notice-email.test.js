@@ -54,6 +54,13 @@ const send = (overrides = {}) =>
     projectName,
     consultationType: MAS_CONSULTATION_APPLICATION_TYPES.REQUEST_FOR_ADVICE,
     consulteeId: mockMasConsulteeOrganisationId,
+    consultationStartDate: '2026-09-22T11:14:35.102Z',
+    duration: 21,
+    marinePlanAreas: [
+      'North East Inshore',
+      'North East Offshore',
+      'South Inshore'
+    ],
     ...overrides
   })
 
@@ -98,13 +105,40 @@ describe('sendConsultationRequestEmail', () => {
         personalisation: {
           name: mockMasUserName,
           applicationReference: mockMasApplicationReference,
-          projectName
+          projectName,
+          marinePlanAreas:
+            'North East Inshore, North East Offshore and South Inshore',
+          closingDate: '13 October 2026'
         },
         applicationReference: mockMasApplicationReference,
         projectType: 'marine-licence'
       })
     }
   )
+
+  it('sends an empty marinePlanAreas when the licence has none', async () => {
+    setupMocks()
+
+    await send({ marinePlanAreas: undefined })
+
+    expect(sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        personalisation: expect.objectContaining({ marinePlanAreas: '' })
+      })
+    )
+  })
+
+  it('sends an empty closingDate until a duration is provided', async () => {
+    setupMocks()
+
+    await send({ duration: undefined })
+
+    expect(sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        personalisation: expect.objectContaining({ closingDate: '' })
+      })
+    )
+  })
 
   it('sends nothing when Dynamics is disabled', async () => {
     const wreckGetSpy = setupMocks({ isDynamicsEnabled: false })
