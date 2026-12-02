@@ -27,7 +27,7 @@ const getConsulteeAccount = async (consulteeId) => {
 
   const accessToken = await getDynamicsAccessToken({ type: 'contactDetails' })
   const { payload } = await Wreck.get(
-    apiUrl.replace('accountsId', consulteeId),
+    apiUrl.replace('{{accountsId}}', consulteeId),
     { headers: dynamicsHeaders(accessToken), json: 'force' }
   )
 
