@@ -4,6 +4,11 @@ import {
   mockMasConsultationRequestSqsMessage
 } from './test-fixtures.js'
 import { addConsultationRequest } from './add-consultation-request.js'
+import { sendConsultationRequestEmail } from './send-application-notice-email.js'
+
+vi.mock('./send-application-notice-email.js', () => ({
+  sendConsultationRequestEmail: vi.fn()
+}))
 
 describe('addConsultationRequest', async () => {
   beforeEach(() => {
@@ -82,6 +87,33 @@ describe('addConsultationRequest', async () => {
       mockFindOneAndUpdate.mock.calls[0][1].$addToSet.consultationRequests
         .consultees
     ).toEqual([{ ...consultee, consultationStatus: 'RESPONSE_NEEDED' }])
+  })
+
+  it('should send a consultation request email to each consultee', async () => {
+    const server = buildServer()
+    const marinePlanAreas = ['North East Inshore']
+    mockFindOneAndUpdate.mockResolvedValueOnce({
+      _id: mockLicenceId,
+      projectName: 'Test project',
+      marinePlanAreas
+    })
+    const [consultee] = mockMasConsultationRequestMessageBody.consultees
+
+    await addConsultationRequest(server.db, server.logger, {
+      body,
+      id: mockMasConsultationRequestSqsMessage.MessageId
+    })
+
+    expect(sendConsultationRequestEmail).toHaveBeenCalledTimes(1)
+    expect(sendConsultationRequestEmail).toHaveBeenCalledWith({
+      consultationType: consultee.consultationType,
+      consulteeId: consultee.organisationId,
+      applicationReference: body.applicationReference,
+      projectName: 'Test project',
+      marinePlanAreas,
+      consultationStartDate: body.consultationStartDate,
+      duration: body.duration
+    })
   })
 
   it('should correctly log when no results are found', async () => {

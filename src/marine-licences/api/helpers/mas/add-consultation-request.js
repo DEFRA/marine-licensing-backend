@@ -5,6 +5,7 @@ import {
   MAS_CONSULTATION_STATUS,
   MAS_EVENT_ACTION
 } from '../../../constants/marine-licence.js'
+import { sendConsultationRequestEmail } from './send-application-notice-email.js'
 
 const withConsultationStatus = (consultee) => ({
   ...consultee,
@@ -16,7 +17,8 @@ const withConsultationStatus = (consultee) => ({
 })
 
 export const addConsultationRequest = async (db, logger, { body, id }) => {
-  const { applicationReference, consultationStartDate, consultees } = body
+  const { applicationReference, consultationStartDate, duration, consultees } =
+    body
 
   const updatedAt = new Date()
 
@@ -41,6 +43,22 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
       },
       { returnDocument: 'after' }
     )
+
+    if (result) {
+      const { projectName, marinePlanAreas } = result
+
+      for (const consultee of consultees) {
+        await sendConsultationRequestEmail({
+          consultationType: consultee.consultationType,
+          consulteeId: consultee.organisationId,
+          applicationReference,
+          projectName,
+          marinePlanAreas,
+          consultationStartDate,
+          duration
+        })
+      }
+    }
   } catch (error) {
     logger.error(
       structureErrorForECS(error),

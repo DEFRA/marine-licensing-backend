@@ -132,6 +132,14 @@ export const dynamicsSchema = {
       env: 'DYNAMICS_API_CONTACT_DETAILS_BASE_URL'
     }
   },
+  accountDetails: {
+    apiUrl: {
+      doc: 'URL for the Dynamics API to get account details',
+      format: requiredFromEnvInCdp,
+      default: '',
+      env: 'DYNAMICS_API_ACCOUNT_DETAILS_URL'
+    }
+  },
   tokenUrl: {
     doc: 'URL to get token for the Dynamics request',
     format: String,
