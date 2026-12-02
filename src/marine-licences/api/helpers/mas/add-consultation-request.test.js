@@ -49,6 +49,7 @@ describe('addConsultationRequest', async () => {
           consultationRequests: {
             consultationStartDate:
               mockMasConsultationRequestMessageBody.consultationStartDate,
+            duration: 14,
             consultees: [
               {
                 ...mockMasConsultationRequestMessageBody.consultees[0],
@@ -83,6 +84,55 @@ describe('addConsultationRequest', async () => {
         .consultees
     ).toEqual([{ ...consultee, consultationStatus: 'RESPONSE_NEEDED' }])
   })
+
+  const storedRequest = () =>
+    mockFindOneAndUpdate.mock.calls[0][1].$addToSet.consultationRequests
+
+  it.each([14, 21, 28])(
+    'should store a duration of %s days without a warning',
+    async (duration) => {
+      const server = buildServer()
+
+      await addConsultationRequest(server.db, server.logger, {
+        body: { ...body, duration },
+        id: mockMasConsultationRequestSqsMessage.MessageId
+      })
+
+      expect(storedRequest().duration).toBe(duration)
+      expect(server.logger.warn).not.toHaveBeenCalled()
+    }
+  )
+
+  it('should store an unexpected whole number of days and log a warning', async () => {
+    const server = buildServer()
+
+    await addConsultationRequest(server.db, server.logger, {
+      body: { ...body, duration: 30 },
+      id: mockMasConsultationRequestSqsMessage.MessageId
+    })
+
+    expect(storedRequest().duration).toBe(30)
+    expect(server.logger.warn).toHaveBeenCalledWith(
+      `Consultation request for applicationReference ${body.applicationReference} has an unexpected duration of 30 days`
+    )
+  })
+
+  it.each([undefined, null, 0, -14, 14.5, '14', '14 days'])(
+    'should not store a duration of %s and should log a warning',
+    async (duration) => {
+      const server = buildServer()
+
+      await addConsultationRequest(server.db, server.logger, {
+        body: { ...body, duration },
+        id: mockMasConsultationRequestSqsMessage.MessageId
+      })
+
+      expect(storedRequest()).not.toHaveProperty('duration')
+      expect(server.logger.warn).toHaveBeenCalledWith(
+        `Consultation request for applicationReference ${body.applicationReference} has a missing or invalid duration: ${JSON.stringify(duration)}`
+      )
+    }
+  )
 
   it('should correctly log when no results are found', async () => {
     const { mockMongo } = global

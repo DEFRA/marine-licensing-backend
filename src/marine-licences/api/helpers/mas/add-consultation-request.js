@@ -2,6 +2,7 @@ import { collectionMarineLicences } from '../../../../shared/common/constants/db
 import { structureErrorForECS } from '../../../../shared/common/helpers/logging/logger.js'
 import {
   MAS_CONSULTATION_APPLICATION_TYPES,
+  MAS_CONSULTATION_DURATION_DAYS,
   MAS_CONSULTATION_STATUS,
   MAS_EVENT_ACTION
 } from '../../../constants/marine-licence.js'
@@ -15,8 +16,26 @@ const withConsultationStatus = (consultee) => ({
       : MAS_CONSULTATION_STATUS.RESPONSE_NEEDED
 })
 
+const getDuration = (logger, { applicationReference, duration }) => {
+  if (!Number.isInteger(duration) || duration <= 0) {
+    logger.warn(
+      `Consultation request for applicationReference ${applicationReference} has a missing or invalid duration: ${JSON.stringify(duration)}`
+    )
+    return null
+  }
+
+  if (!MAS_CONSULTATION_DURATION_DAYS.includes(duration)) {
+    logger.warn(
+      `Consultation request for applicationReference ${applicationReference} has an unexpected duration of ${duration} days`
+    )
+  }
+
+  return duration
+}
+
 export const addConsultationRequest = async (db, logger, { body, id }) => {
   const { applicationReference, consultationStartDate, consultees } = body
+  const duration = getDuration(logger, body)
 
   const updatedAt = new Date()
 
@@ -31,6 +50,7 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
         $addToSet: {
           consultationRequests: {
             consultationStartDate,
+            ...(duration !== null && { duration }),
             consultees: consultees?.map(withConsultationStatus)
           }
         },
