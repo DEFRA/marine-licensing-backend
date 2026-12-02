@@ -24,7 +24,7 @@ const getDuration = (logger, { applicationReference, duration }) => {
     return null
   }
 
-  if (!MAS_CONSULTATION_DURATION_DAYS.includes(duration)) {
+  if (!Object.values(MAS_CONSULTATION_DURATION_DAYS).includes(duration)) {
     logger.warn(
       `Consultation request for applicationReference ${applicationReference} has an unexpected duration of ${duration} days`
     )
