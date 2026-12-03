@@ -13,6 +13,7 @@ export const findConsultations = async (db, organisationId, filter = {}) => {
         projection: {
           projectName: 1,
           applicationReference: 1,
+          marinePlanAreas: 1,
           'consultationRequests.$': 1
         }
       }
@@ -20,8 +21,15 @@ export const findConsultations = async (db, organisationId, filter = {}) => {
     .toArray()
 
   return marineLicences.map(
-    ({ _id, projectName, applicationReference, consultationRequests }) => {
-      const [{ consultationStartDate, consultees }] = consultationRequests
+    ({
+      _id,
+      projectName,
+      applicationReference,
+      marinePlanAreas,
+      consultationRequests
+    }) => {
+      const [{ consultationStartDate, duration, consultees }] =
+        consultationRequests
       const consultee = consultees.find(
         (consulteeInOrganisation) =>
           consulteeInOrganisation.organisationId === organisationId
@@ -36,9 +44,11 @@ export const findConsultations = async (db, organisationId, filter = {}) => {
         id: _id.toString(),
         projectName,
         applicationReference,
+        marinePlanAreas: marinePlanAreas ?? [],
         consultationType,
         consultationStatus,
         consultationStartDate,
+        duration,
         response,
         notes
       }

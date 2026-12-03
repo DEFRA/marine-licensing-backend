@@ -119,7 +119,8 @@ export const MAS_EVENT_ACTION = {
   APPLICATION_TASK_DUPLICATE: 'mas:application-task-duplicate',
   APPLICATION_TASK_REDELIVERED: 'mas:application-task-redelivered',
   APPLICATION_TASK_SKIPPED: 'mas:application-task-skipped',
-  LICENCE_NOT_FOUND: 'mas:licence-not-found'
+  LICENCE_NOT_FOUND: 'mas:licence-not-found',
+  CONSULTATION_DURATION_UNEXPECTED: 'mas:consultation-duration-unexpected'
 }
 
 export const MARINE_LICENCE_DYNAMICS_EVENT_ACTION = {
@@ -140,6 +141,12 @@ export const DYNAMICS_OUTBOUND_STATUS = {
 export const MAS_CONSULTATION_APPLICATION_TYPES = {
   APPLICATION_NOTIFICATION: 'APPLICATION_NOTIFICATION',
   REQUEST_FOR_ADVICE: 'REQUEST_FOR_ADVICE'
+}
+
+export const MAS_CONSULTATION_DURATION_DAYS = {
+  TWO_WEEKS: 14,
+  THREE_WEEKS: 21,
+  FOUR_WEEKS: 28
 }
 
 export const MAS_CONSULTATION_STATUS = {
