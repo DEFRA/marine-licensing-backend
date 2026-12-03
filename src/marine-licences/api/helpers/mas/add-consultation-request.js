@@ -16,16 +16,45 @@ const withConsultationStatus = (consultee) => ({
       : MAS_CONSULTATION_STATUS.RESPONSE_NEEDED
 })
 
+const logDurationWarning = (
+  logger,
+  { applicationReference, outcome, reason },
+  message
+) =>
+  logger.warn(
+    {
+      event: {
+        action: MAS_EVENT_ACTION.CONSULTATION_DURATION_INVALID,
+        outcome,
+        reference: applicationReference,
+        reason
+      }
+    },
+    message
+  )
+
 const getDuration = (logger, { applicationReference, duration }) => {
   if (!Number.isInteger(duration) || duration <= 0) {
-    logger.warn(
+    logDurationWarning(
+      logger,
+      {
+        applicationReference,
+        outcome: 'failure',
+        reason: 'missing or invalid duration'
+      },
       `Consultation request for applicationReference ${applicationReference} has a missing or invalid duration: ${JSON.stringify(duration)}`
     )
     return null
   }
 
   if (!Object.values(MAS_CONSULTATION_DURATION_DAYS).includes(duration)) {
-    logger.warn(
+    logDurationWarning(
+      logger,
+      {
+        applicationReference,
+        outcome: 'success',
+        reason: 'unexpected duration'
+      },
       `Consultation request for applicationReference ${applicationReference} has an unexpected duration of ${duration} days`
     )
   }

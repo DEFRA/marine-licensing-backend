@@ -4,6 +4,7 @@ import {
   mockMasConsultationRequestSqsMessage
 } from './test-fixtures.js'
 import { addConsultationRequest } from './add-consultation-request.js'
+import { MAS_EVENT_ACTION } from '../../../constants/marine-licence.js'
 
 describe('addConsultationRequest', async () => {
   beforeEach(() => {
@@ -27,6 +28,9 @@ describe('addConsultationRequest', async () => {
   })
 
   const body = JSON.parse(mockMasConsultationRequestSqsMessage.Body)
+
+  const storedRequest = () =>
+    mockFindOneAndUpdate.mock.calls[0][1].$addToSet.consultationRequests
 
   it('should update marine licence with new consultee request', async () => {
     const { mockMongo } = global
@@ -85,9 +89,6 @@ describe('addConsultationRequest', async () => {
     ).toEqual([{ ...consultee, consultationStatus: 'RESPONSE_NEEDED' }])
   })
 
-  const storedRequest = () =>
-    mockFindOneAndUpdate.mock.calls[0][1].$addToSet.consultationRequests
-
   it.each([14, 21, 28])(
     'should store a duration of %s days without a warning',
     async (duration) => {
@@ -113,6 +114,14 @@ describe('addConsultationRequest', async () => {
 
     expect(storedRequest().duration).toBe(30)
     expect(server.logger.warn).toHaveBeenCalledWith(
+      {
+        event: {
+          action: MAS_EVENT_ACTION.CONSULTATION_DURATION_INVALID,
+          outcome: 'success',
+          reference: body.applicationReference,
+          reason: 'unexpected duration'
+        }
+      },
       `Consultation request for applicationReference ${body.applicationReference} has an unexpected duration of 30 days`
     )
   })
@@ -129,6 +138,14 @@ describe('addConsultationRequest', async () => {
 
       expect(storedRequest()).not.toHaveProperty('duration')
       expect(server.logger.warn).toHaveBeenCalledWith(
+        {
+          event: {
+            action: MAS_EVENT_ACTION.CONSULTATION_DURATION_INVALID,
+            outcome: 'failure',
+            reference: body.applicationReference,
+            reason: 'missing or invalid duration'
+          }
+        },
         `Consultation request for applicationReference ${body.applicationReference} has a missing or invalid duration: ${JSON.stringify(duration)}`
       )
     }
