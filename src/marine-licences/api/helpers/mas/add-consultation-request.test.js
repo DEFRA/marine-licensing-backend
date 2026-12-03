@@ -84,10 +84,9 @@ describe('addConsultationRequest', async () => {
       id: mockMasConsultationRequestSqsMessage.MessageId
     })
 
-    expect(
-      mockFindOneAndUpdate.mock.calls[0][1].$addToSet.consultationRequests
-        .consultees
-    ).toEqual([{ ...consultee, consultationStatus: 'RESPONSE_NEEDED' }])
+    expect(storedRequest().consultees).toEqual([
+      { ...consultee, consultationStatus: 'RESPONSE_NEEDED' }
+    ])
   })
 
   it('should store an unexpected whole number of days and log a warning', async () => {
@@ -102,7 +101,7 @@ describe('addConsultationRequest', async () => {
     expect(server.logger.warn).toHaveBeenCalledWith(
       {
         event: {
-          action: MAS_EVENT_ACTION.CONSULTATION_DURATION_INVALID,
+          action: MAS_EVENT_ACTION.CONSULTATION_DURATION_UNEXPECTED,
           outcome: 'success',
           reference: body.applicationReference,
           reason: 'unexpected duration'
@@ -126,7 +125,7 @@ describe('addConsultationRequest', async () => {
       expect(server.logger.warn).toHaveBeenCalledWith(
         {
           event: {
-            action: MAS_EVENT_ACTION.CONSULTATION_DURATION_INVALID,
+            action: MAS_EVENT_ACTION.CONSULTATION_DURATION_UNEXPECTED,
             outcome: 'failure',
             reference: body.applicationReference,
             reason: 'missing or invalid duration'

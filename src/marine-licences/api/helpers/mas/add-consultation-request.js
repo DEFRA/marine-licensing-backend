@@ -24,7 +24,7 @@ const logDurationWarning = (
   logger.warn(
     {
       event: {
-        action: MAS_EVENT_ACTION.CONSULTATION_DURATION_INVALID,
+        action: MAS_EVENT_ACTION.CONSULTATION_DURATION_UNEXPECTED,
         outcome,
         reference: applicationReference,
         reason

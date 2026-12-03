@@ -120,7 +120,7 @@ export const MAS_EVENT_ACTION = {
   APPLICATION_TASK_REDELIVERED: 'mas:application-task-redelivered',
   APPLICATION_TASK_SKIPPED: 'mas:application-task-skipped',
   LICENCE_NOT_FOUND: 'mas:licence-not-found',
-  CONSULTATION_DURATION_INVALID: 'mas:consultation-duration-invalid'
+  CONSULTATION_DURATION_UNEXPECTED: 'mas:consultation-duration-unexpected'
 }
 
 export const MARINE_LICENCE_DYNAMICS_EVENT_ACTION = {
