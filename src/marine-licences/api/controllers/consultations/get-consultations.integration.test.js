@@ -31,7 +31,7 @@ describe('GET /marine-licence/consultations - integration tests', async () => {
       currentRelationshipId: relationshipId
     })
 
-  test('returns one row per licence with its matching consultation and marine plan areas, latest start date first', async () => {
+  test('returns one row per licence with its matching consultation, duration and marine plan areas, latest start date first', async () => {
     const olderForOrg = new ObjectId()
     const newerForOrg = new ObjectId()
 

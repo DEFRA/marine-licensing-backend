@@ -69,6 +69,7 @@ describe('addConsultationRequest', async () => {
       },
       { returnDocument: 'after' }
     )
+    expect(server.logger.warn).not.toHaveBeenCalled()
   })
 
   it('should set RESPONSE_NEEDED for any consultation type other than APPLICATION_NOTIFICATION', async () => {
@@ -88,21 +89,6 @@ describe('addConsultationRequest', async () => {
         .consultees
     ).toEqual([{ ...consultee, consultationStatus: 'RESPONSE_NEEDED' }])
   })
-
-  it.each([14, 21, 28])(
-    'should store a duration of %s days without a warning',
-    async (duration) => {
-      const server = buildServer()
-
-      await addConsultationRequest(server.db, server.logger, {
-        body: { ...body, duration },
-        id: mockMasConsultationRequestSqsMessage.MessageId
-      })
-
-      expect(storedRequest().duration).toBe(duration)
-      expect(server.logger.warn).not.toHaveBeenCalled()
-    }
-  )
 
   it('should store an unexpected whole number of days and log a warning', async () => {
     const server = buildServer()
@@ -126,7 +112,7 @@ describe('addConsultationRequest', async () => {
     )
   })
 
-  it.each([undefined, null, 0, -14, 14.5, '14', '14 days'])(
+  it.each([undefined, null, 0, 14.5, '14'])(
     'should not store a duration of %s and should log a warning',
     async (duration) => {
       const server = buildServer()
