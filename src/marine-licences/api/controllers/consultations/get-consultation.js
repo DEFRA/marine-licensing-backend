@@ -16,7 +16,7 @@ export const getConsultationController = {
     const organisationId = getConsulteeOrganisationIdFromAuthToken(auth)
 
     const [consultation] = await findConsultations(db, organisationId, {
-      _id: ObjectId.createFromHexString(params.id)
+      licenceFilter: { _id: ObjectId.createFromHexString(params.id) }
     })
 
     if (!consultation) {

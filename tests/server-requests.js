@@ -55,6 +55,7 @@ export const makePostRequest = async ({
   contactId,
   payload,
   relationships,
+  roles,
   isInternalUser,
   currentRelationshipId
 }) => {
@@ -67,6 +68,7 @@ export const makePostRequest = async ({
           tid: isInternalUser ? 'abc' : undefined,
           oid: isInternalUser ? contactId : undefined,
           relationships,
+          roles,
           currentRelationshipId
         }
       }

@@ -1,20 +1,28 @@
 import Boom from '@hapi/boom'
 import { collectionMarineLicences } from '../../../shared/common/constants/db-collections.js'
 
-export const findConsultations = async (db, organisationId, filter = {}) => {
+export const findConsultations = async (
+  db,
+  organisationId,
+  { licenceFilter = {}, consulteeFilter = {} } = {}
+) => {
+  const consulteeMatch = { ...consulteeFilter, organisationId }
+
   const marineLicences = await db
     .collection(collectionMarineLicences)
     .find(
       {
-        ...filter,
-        'consultationRequests.consultees.organisationId': organisationId
+        ...licenceFilter,
+        'consultationRequests.consultees': { $elemMatch: consulteeMatch }
       },
       {
         projection: {
           projectName: 1,
           applicationReference: 1,
           marinePlanAreas: 1,
-          'consultationRequests.$': 1
+          consultationRequests: {
+            $elemMatch: { consultees: { $elemMatch: consulteeMatch } }
+          }
         }
       }
     )
@@ -37,8 +45,13 @@ export const findConsultations = async (db, organisationId, filter = {}) => {
       if (!consultee) {
         throw Boom.badRequest('Consultee not found for this organisation')
       }
-      const { consultationType, consultationStatus, response, notes } =
-        consultee
+      const {
+        consultationType,
+        consultationStatus,
+        response,
+        notes,
+        assignedTo
+      } = consultee
 
       return {
         id: _id.toString(),
@@ -50,7 +63,8 @@ export const findConsultations = async (db, organisationId, filter = {}) => {
         consultationStartDate,
         duration,
         response,
-        notes
+        notes,
+        ...(assignedTo?.contactId && { assignedTo })
       }
     }
   )

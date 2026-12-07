@@ -159,3 +159,27 @@ export const PUBLIC_REGISTER_WITHHOLD_REASON = {
   NATIONAL_SECURITY: 'nationalSecurity',
   COMMERCIAL_CONFIDENTIALITY: 'commercialConfidentiality'
 }
+
+export const CONSULTATION_FILTER_SHOW = {
+  ALL: 'all-consultations',
+  ASSIGNED_TO_ME: 'assigned-to-me',
+  UNASSIGNED: 'unassigned',
+  ASSIGNED_TO_SOMEONE_ELSE: 'assigned-to-someone-else'
+}
+
+export const CONSULTATION_CLOSING_SOON_DAYS = 7
+
+export const MARINE_PLAN_AREAS = [
+  'East Inshore',
+  'East Offshore',
+  'North East Inshore',
+  'North East Offshore',
+  'North West Inshore',
+  'North West Offshore',
+  'South East Inshore',
+  'South East Offshore',
+  'South Inshore',
+  'South Offshore',
+  'South West Inshore',
+  'South West Offshore'
+]
