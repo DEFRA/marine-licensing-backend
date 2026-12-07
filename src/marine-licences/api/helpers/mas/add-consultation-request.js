@@ -17,8 +17,12 @@ const withConsultationStatus = (consultee) => ({
 })
 
 export const addConsultationRequest = async (db, logger, { body, id }) => {
-  const { applicationReference, consultationStartDate, duration, consultees } =
-    body
+  const {
+    applicationReference,
+    consultationStartDate,
+    daysToRespondForConsultees,
+    consultees
+  } = body
 
   const updatedAt = new Date()
 
@@ -57,7 +61,7 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
             projectName,
             marinePlanAreas,
             consultationStartDate,
-            daysToRespondForConsultees: duration
+            daysToRespondForConsultees
           })
         )
       )

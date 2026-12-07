@@ -113,7 +113,7 @@ describe('addConsultationRequest', async () => {
       projectName: 'Test project',
       marinePlanAreas,
       consultationStartDate: body.consultationStartDate,
-      daysToRespondForConsultees: body.duration
+      daysToRespondForConsultees: body.daysToRespondForConsultees
     })
   })
 
