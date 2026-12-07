@@ -10,7 +10,8 @@ const OPEN_STATUSES = [
 
 const ASSIGNEE_FIELD = 'assignedTo.contactId'
 
-const escapeRegExp = (value) => value.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const escapeRegExp = (value) =>
+  value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
 
 const getAssigneeCondition = ({ show, assignee }, contactId) => {
   if (show === CONSULTATION_FILTER_SHOW.ASSIGNED_TO_ME) {
