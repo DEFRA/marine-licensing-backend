@@ -16,7 +16,12 @@ const withConsultationStatus = (consultee) => ({
 })
 
 export const addConsultationRequest = async (db, logger, { body, id }) => {
-  const { applicationReference, consultationStartDate, consultees } = body
+  const {
+    applicationReference,
+    consultationStartDate,
+    daysToRespondForConsultees,
+    consultees
+  } = body
 
   const updatedAt = new Date()
 
@@ -31,6 +36,7 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
         $addToSet: {
           consultationRequests: {
             consultationStartDate,
+            daysToRespondForConsultees,
             consultees: consultees?.map(withConsultationStatus)
           }
         },
