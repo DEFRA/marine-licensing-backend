@@ -39,11 +39,15 @@ export const sendConsultationRequestEmail = async ({
   projectName,
   consultationType,
   consulteeId,
+  marineLicenceId,
   consultationStartDate,
-  duration = DEFAULT_CONSULTATION_DURATION_DAYS,
+  daysToRespondForConsultees = DEFAULT_CONSULTATION_DURATION_DAYS,
   marinePlanAreas = []
 }) => {
   const { marineLicence } = config.get('notify')
+  const frontEndBaseUrl = config.get('frontEndBaseUrl')
+
+  const signinLink = `${frontEndBaseUrl}/marine-licence/consultation-details/${marineLicenceId}`
 
   const templateId =
     consultationType ===
@@ -67,7 +71,11 @@ export const sendConsultationRequestEmail = async ({
       applicationReference,
       projectName,
       marinePlanAreas: listFormat.format(marinePlanAreas),
-      closingDate: formatClosingDate(consultationStartDate, duration)
+      closingDate: formatClosingDate(
+        consultationStartDate,
+        daysToRespondForConsultees
+      ),
+      signinLink
     },
     applicationReference,
     projectType: 'marine-licence'

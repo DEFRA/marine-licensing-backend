@@ -45,18 +45,19 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
     )
 
     if (result) {
-      const { projectName, marinePlanAreas } = result
+      const { _id: marineLicenceId, projectName, marinePlanAreas } = result
 
       await Promise.all(
         (consultees ?? []).map((consultee) =>
           sendConsultationRequestEmail({
             consultationType: consultee.consultationType,
             consulteeId: consultee.organisationId,
+            marineLicenceId,
             applicationReference,
             projectName,
             marinePlanAreas,
             consultationStartDate,
-            duration
+            daysToRespondForConsultees: duration
           })
         )
       )

@@ -19,6 +19,7 @@ vi.mock('../../../../shared/helpers/email.js', () => ({
 vi.mock('../../../../shared/common/helpers/dynamics/get-access-token.js')
 
 const projectName = 'Test project'
+const marineLicenceId = '6af488a086d0d0ffbf19d2c4'
 const accessToken = 'access-token'
 
 const templateIds = {
@@ -39,6 +40,9 @@ const setupMocks = ({ isDynamicsEnabled = true } = {}) => {
         }
       }
     }
+    if (key === 'frontEndBaseUrl') {
+      return 'http://localhost:3000'
+    }
     return {}
   })
   vi.mocked(getDynamicsAccessToken).mockResolvedValue(accessToken)
@@ -54,8 +58,9 @@ const send = (overrides = {}) =>
     projectName,
     consultationType: MAS_CONSULTATION_APPLICATION_TYPES.REQUEST_FOR_ADVICE,
     consulteeId: mockMasConsulteeOrganisationId,
+    marineLicenceId,
     consultationStartDate: '2026-09-22T11:14:35.102Z',
-    duration: 21,
+    daysToRespondForConsultees: 21,
     marinePlanAreas: [
       'North East Inshore',
       'North East Offshore',
@@ -108,7 +113,8 @@ describe('sendConsultationRequestEmail', () => {
           projectName,
           marinePlanAreas:
             'North East Inshore, North East Offshore and South Inshore',
-          closingDate: '13 October 2026'
+          closingDate: '13 October 2026',
+          signinLink: `http://localhost:3000/marine-licence/consultation-details/${marineLicenceId}`
         },
         applicationReference: mockMasApplicationReference,
         projectType: 'marine-licence'
@@ -131,7 +137,7 @@ describe('sendConsultationRequestEmail', () => {
   it('defaults the closingDate to 14 days after the start date', async () => {
     setupMocks()
 
-    await send({ duration: undefined })
+    await send({ daysToRespondForConsultees: undefined })
 
     expect(sendEmail).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -108,11 +108,12 @@ describe('addConsultationRequest', async () => {
     expect(sendConsultationRequestEmail).toHaveBeenCalledWith({
       consultationType: consultee.consultationType,
       consulteeId: consultee.organisationId,
+      marineLicenceId: mockLicenceId,
       applicationReference: body.applicationReference,
       projectName: 'Test project',
       marinePlanAreas,
       consultationStartDate: body.consultationStartDate,
-      duration: body.duration
+      daysToRespondForConsultees: body.duration
     })
   })
 
