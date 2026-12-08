@@ -42,7 +42,10 @@ describe('GET /marine-licence/consultations - integration tests', async () => {
         consultationRequests: [
           {
             consultationStartDate: '2026-01-01T00:00:00.000Z',
-            consultees: [consultee(consulteeOrgId), consultee(otherOrgId)]
+            consultees: [
+              consultee(consulteeOrgId),
+              { ...consultee(otherOrgId), assignedTo: randomUUID() }
+            ]
           },
           {
             consultationStartDate: '2026-06-01T00:00:00.000Z',
@@ -56,7 +59,9 @@ describe('GET /marine-licence/consultations - integration tests', async () => {
         consultationRequests: [
           {
             consultationStartDate: '2026-03-01T00:00:00.000Z',
-            consultees: [consultee(consulteeOrgId)]
+            consultees: [
+              { ...consultee(consulteeOrgId), assignedTo: contactId }
+            ]
           }
         ]
       }),
@@ -84,7 +89,8 @@ describe('GET /marine-licence/consultations - integration tests', async () => {
         consultationType: 'APPLICATION_NOTIFICATION',
         consultationStatus: 'NO_RESPONSE_NEEDED',
         consultationStartDate: '2026-03-01T00:00:00.000Z',
-        notes: `Notes for ${consulteeOrgId}`
+        notes: `Notes for ${consulteeOrgId}`,
+        assignedTo: contactId
       },
       {
         id: olderForOrg.toString(),

@@ -39,6 +39,28 @@ export const getOrganisationContactIds = async (db, organisationId) => {
   ]
 }
 
+// Unwound, not distinct: distinct would also return other orgs' assignees on the same licence
+export const getConsultationAssigneeContactIds = async (db, organisationId) => {
+  const consulteeKey = 'consultationRequests.consultees'
+  const assignees = await db
+    .collection(collectionMarineLicences)
+    .aggregate([
+      { $match: { [`${consulteeKey}.organisationId`]: organisationId } },
+      { $unwind: '$consultationRequests' },
+      { $unwind: `$${consulteeKey}` },
+      {
+        $match: {
+          [`${consulteeKey}.organisationId`]: organisationId,
+          [`${consulteeKey}.assignedTo`]: { $exists: true }
+        }
+      },
+      { $group: { _id: `$${consulteeKey}.assignedTo` } }
+    ])
+    .toArray()
+
+  return assignees.map(({ _id }) => _id)
+}
+
 export const getOrganisationUserNames = async (db, organisationId) => {
   const contactIds = await getOrganisationContactIds(db, organisationId)
   return batchGetContactNames(contactIds)

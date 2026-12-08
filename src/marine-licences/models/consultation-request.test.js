@@ -1,5 +1,41 @@
-import { updateConsultationRequestSchema } from './consultation-request.js'
+import { randomUUID } from 'node:crypto'
+import {
+  assignConsultationSchema,
+  updateConsultationRequestSchema
+} from './consultation-request.js'
 import { mockMarineLicence } from './test-fixtures.js'
+
+describe('assignConsultationSchema', () => {
+  const validPayload = {
+    id: mockMarineLicence._id.toHexString(),
+    user: randomUUID()
+  }
+
+  test('should pass with valid data', () => {
+    const { error } = assignConsultationSchema.validate(validPayload)
+    expect(error).toBeUndefined()
+  })
+
+  test.each([
+    ['missing', undefined, 'CONSULTATION_USER_REQUIRED'],
+    ['not a string', 123, 'CONSULTATION_USER_REQUIRED'],
+    ['not a uuid', 'not-a-uuid', 'CONSULTATION_USER_INVALID']
+  ])('should error when user is %s', (_, user, code) => {
+    const { error } = assignConsultationSchema.validate({
+      ...validPayload,
+      user
+    })
+    expect(error.message).toContain(code)
+  })
+
+  test('should error when id is missing', () => {
+    const { error } = assignConsultationSchema.validate({
+      ...validPayload,
+      id: undefined
+    })
+    expect(error.message).toContain('MARINE_LICENCE_ID_REQUIRED')
+  })
+})
 
 describe('updateConsultationRequestSchema', () => {
   const validPayload = {
