@@ -6,9 +6,9 @@ import {
 
 const NOW = new Date('2026-11-20T10:00:00.000Z')
 
-const consultation = (consultationStartDate, duration) => ({
+const consultation = (consultationStartDate, daysToRespondForConsultees) => ({
   consultationStartDate,
-  duration
+  daysToRespondForConsultees
 })
 
 describe('getDaysUntilClosing', () => {
@@ -17,10 +17,10 @@ describe('getDaysUntilClosing', () => {
     ['closes tomorrow', '2026-11-07T09:00:00.000Z', 14, 1],
     ['closes in 7 days', '2026-11-13T09:00:00.000Z', 14, 7],
     ['closed yesterday', '2026-11-05T09:00:00.000Z', 14, -1]
-  ])('%s', (_, start, duration, expected) => {
-    expect(getDaysUntilClosing(consultation(start, duration), NOW)).toBe(
-      expected
-    )
+  ])('%s', (_, start, daysToRespondForConsultees, expected) => {
+    expect(
+      getDaysUntilClosing(consultation(start, daysToRespondForConsultees), NOW)
+    ).toBe(expected)
   })
 
   test('uses the London calendar date of the start, not the UTC date', () => {
@@ -53,9 +53,15 @@ describe('getDaysUntilClosing', () => {
   test.each([
     ['no start date', consultation(undefined, 14)],
     ['an invalid start date', consultation('not-a-date', 14)],
-    ['no duration', consultation('2026-11-06T09:00:00.000Z', undefined)],
-    ['a negative duration', consultation('2026-11-06T09:00:00.000Z', -1)],
-    ['a fractional duration', consultation('2026-11-06T09:00:00.000Z', 1.5)]
+    ['no days to respond', consultation('2026-11-06T09:00:00.000Z', undefined)],
+    [
+      'a negative days to respond',
+      consultation('2026-11-06T09:00:00.000Z', -1)
+    ],
+    [
+      'a fractional days to respond',
+      consultation('2026-11-06T09:00:00.000Z', 1.5)
+    ]
   ])('returns null for %s', (_, row) => {
     expect(getDaysUntilClosing(row, NOW)).toBeNull()
   })

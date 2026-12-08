@@ -11,10 +11,14 @@ const toLondonDayNumber = (date) =>
   Date.parse(`${londonDateFormat.format(date)}T00:00:00.000Z`) / MS_PER_DAY
 
 export const getDaysUntilClosing = (
-  { consultationStartDate, duration },
+  { consultationStartDate, daysToRespondForConsultees },
   now = new Date()
 ) => {
-  if (!consultationStartDate || !Number.isInteger(duration) || duration < 0) {
+  if (
+    !consultationStartDate ||
+    !Number.isInteger(daysToRespondForConsultees) ||
+    daysToRespondForConsultees < 0
+  ) {
     return null
   }
 
@@ -24,7 +28,11 @@ export const getDaysUntilClosing = (
     return null
   }
 
-  return toLondonDayNumber(startDate) + duration - toLondonDayNumber(now)
+  return (
+    toLondonDayNumber(startDate) +
+    daysToRespondForConsultees -
+    toLondonDayNumber(now)
+  )
 }
 
 export const isOpenByClosingDate = (consultation, now = new Date()) => {
