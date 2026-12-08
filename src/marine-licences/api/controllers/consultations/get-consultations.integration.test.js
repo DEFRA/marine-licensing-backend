@@ -31,7 +31,7 @@ describe('GET /marine-licence/consultations - integration tests', async () => {
       currentRelationshipId: relationshipId
     })
 
-  test('returns one row per licence with its matching consultation, duration and marine plan areas, latest start date first', async () => {
+  test('returns one row per licence with its matching consultation, days to respond and marine plan areas, latest start date first', async () => {
     const olderForOrg = new ObjectId()
     const newerForOrg = new ObjectId()
 
@@ -57,7 +57,7 @@ describe('GET /marine-licence/consultations - integration tests', async () => {
         consultationRequests: [
           {
             consultationStartDate: '2026-03-01T00:00:00.000Z',
-            duration: 14,
+            daysToRespondForConsultees: 14,
             consultees: [consultee(consulteeOrgId)]
           }
         ]
@@ -87,7 +87,7 @@ describe('GET /marine-licence/consultations - integration tests', async () => {
         consultationType: 'APPLICATION_NOTIFICATION',
         consultationStatus: 'NO_RESPONSE_NEEDED',
         consultationStartDate: '2026-03-01T00:00:00.000Z',
-        duration: 14,
+        daysToRespondForConsultees: 14,
         notes: `Notes for ${consulteeOrgId}`
       },
       {

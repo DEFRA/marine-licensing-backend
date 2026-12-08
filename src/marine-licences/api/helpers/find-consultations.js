@@ -28,8 +28,9 @@ export const findConsultations = async (db, organisationId, filter = {}) => {
       marinePlanAreas,
       consultationRequests
     }) => {
-      const [{ consultationStartDate, duration, consultees }] =
-        consultationRequests
+      const [
+        { consultationStartDate, daysToRespondForConsultees, consultees }
+      ] = consultationRequests
       const consultee = consultees.find(
         (consulteeInOrganisation) =>
           consulteeInOrganisation.organisationId === organisationId
@@ -48,7 +49,7 @@ export const findConsultations = async (db, organisationId, filter = {}) => {
         consultationType,
         consultationStatus,
         consultationStartDate,
-        duration,
+        daysToRespondForConsultees,
         response,
         notes
       }
