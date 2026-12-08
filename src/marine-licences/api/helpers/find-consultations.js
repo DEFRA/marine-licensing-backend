@@ -36,8 +36,9 @@ export const findConsultations = async (
       marinePlanAreas,
       consultationRequests
     }) => {
-      const [{ consultationStartDate, duration, consultees }] =
-        consultationRequests
+      const [
+        { consultationStartDate, daysToRespondForConsultees, consultees }
+      ] = consultationRequests
       const consultee = consultees.find(
         (consulteeInOrganisation) =>
           consulteeInOrganisation.organisationId === organisationId
@@ -61,7 +62,7 @@ export const findConsultations = async (
         consultationType,
         consultationStatus,
         consultationStartDate,
-        duration,
+        daysToRespondForConsultees,
         response,
         notes,
         ...(assignedTo?.contactId && { assignedTo })

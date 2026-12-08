@@ -33,8 +33,14 @@ const logDurationWarning = (
     message
   )
 
-const getDuration = (logger, { applicationReference, duration }) => {
-  if (!Number.isInteger(duration) || duration <= 0) {
+const getDaysToRespondForConsultees = (
+  logger,
+  { applicationReference, daysToRespondForConsultees }
+) => {
+  if (
+    !Number.isInteger(daysToRespondForConsultees) ||
+    daysToRespondForConsultees <= 0
+  ) {
     logDurationWarning(
       logger,
       {
@@ -42,12 +48,16 @@ const getDuration = (logger, { applicationReference, duration }) => {
         outcome: 'failure',
         reason: 'missing or invalid duration'
       },
-      `Consultation request for applicationReference ${applicationReference} has a missing or invalid duration: ${JSON.stringify(duration)}`
+      `Consultation request for applicationReference ${applicationReference} has a missing or invalid duration: ${JSON.stringify(daysToRespondForConsultees)}`
     )
     return null
   }
 
-  if (!Object.values(MAS_CONSULTATION_DURATION_DAYS).includes(duration)) {
+  if (
+    !Object.values(MAS_CONSULTATION_DURATION_DAYS).includes(
+      daysToRespondForConsultees
+    )
+  ) {
     logDurationWarning(
       logger,
       {
@@ -55,16 +65,16 @@ const getDuration = (logger, { applicationReference, duration }) => {
         outcome: 'success',
         reason: 'unexpected duration'
       },
-      `Consultation request for applicationReference ${applicationReference} has an unexpected duration of ${duration} days`
+      `Consultation request for applicationReference ${applicationReference} has an unexpected duration of ${daysToRespondForConsultees} days`
     )
   }
 
-  return duration
+  return daysToRespondForConsultees
 }
 
 export const addConsultationRequest = async (db, logger, { body, id }) => {
   const { applicationReference, consultationStartDate, consultees } = body
-  const duration = getDuration(logger, body)
+  const daysToRespondForConsultees = getDaysToRespondForConsultees(logger, body)
 
   const updatedAt = new Date()
 
@@ -79,7 +89,9 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
         $addToSet: {
           consultationRequests: {
             consultationStartDate,
-            ...(duration !== null && { duration }),
+            ...(daysToRespondForConsultees !== null && {
+              daysToRespondForConsultees
+            }),
             consultees: consultees?.map(withConsultationStatus)
           }
         },

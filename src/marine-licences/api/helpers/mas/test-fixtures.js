@@ -105,7 +105,7 @@ export const mockMasConsultationRequestMessageBody = {
   applicationReference: mockMasApplicationReference,
   taskType: MAS_TASK_TYPE.ADD_CONSULTATION_REQUEST,
   consultationStartDate: mockMasDate,
-  duration: 14,
+  daysToRespondForConsultees: 21,
   consultees: [
     {
       organisationId: mockMasConsulteeOrganisationId,
