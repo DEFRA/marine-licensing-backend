@@ -1,10 +1,25 @@
 import {
+  CONSULTATION_FILTER_SHOW,
+  MAS_CONSULTATION_APPLICATION_TYPES,
+  MAS_CONSULTATION_STATUS
+} from '../../constants/marine-licence.js'
+import {
   applyAssigneeList,
   buildConsultationFilter
 } from './consultation-filter.js'
 
+const { ALL, ASSIGNED_TO_ME, UNASSIGNED, ASSIGNED_TO_SOMEONE_ELSE } =
+  CONSULTATION_FILTER_SHOW
+const { REQUEST_FOR_ADVICE, APPLICATION_NOTIFICATION } =
+  MAS_CONSULTATION_APPLICATION_TYPES
+
 const contactId = 'me'
-const openStatuses = { $in: ['RESPONSE_NEEDED', 'NO_RESPONSE_NEEDED'] }
+const openStatuses = {
+  $in: [
+    MAS_CONSULTATION_STATUS.RESPONSE_NEEDED,
+    MAS_CONSULTATION_STATUS.NO_RESPONSE_NEEDED
+  ]
+}
 
 const noFilters = {
   licenceFilter: {},
@@ -21,21 +36,19 @@ describe('buildConsultationFilter', () => {
   })
 
   test('ignores show=all-consultations', () => {
-    expect(
-      buildConsultationFilter({ show: 'all-consultations' }, contactId)
-    ).toEqual(noFilters)
+    expect(buildConsultationFilter({ show: ALL }, contactId)).toEqual(noFilters)
   })
 
   test('assigned to me matches the current user', () => {
     expect(
-      buildConsultationFilter({ show: 'assigned-to-me' }, contactId)
+      buildConsultationFilter({ show: ASSIGNED_TO_ME }, contactId)
         .consulteeFilter
     ).toMatchObject({ 'assignedTo.contactId': contactId })
   })
 
   test('unassigned matches a missing or null assignee', () => {
     expect(
-      buildConsultationFilter({ show: 'unassigned' }, contactId).consulteeFilter
+      buildConsultationFilter({ show: UNASSIGNED }, contactId).consulteeFilter
     ).toMatchObject({ 'assignedTo.contactId': null })
   })
 
@@ -47,7 +60,7 @@ describe('buildConsultationFilter', () => {
     (_, assignee) => {
       expect(
         buildConsultationFilter(
-          { show: 'assigned-to-someone-else', assignee },
+          { show: ASSIGNED_TO_SOMEONE_ELSE, assignee },
           contactId
         ).consulteeFilter
       ).toMatchObject({ 'assignedTo.contactId': { $nin: [contactId, null] } })
@@ -57,7 +70,7 @@ describe('buildConsultationFilter', () => {
   test('assigned to someone else with names matches those names and still excludes the current user', () => {
     expect(
       buildConsultationFilter(
-        { show: 'assigned-to-someone-else', assignee: ['a', contactId] },
+        { show: ASSIGNED_TO_SOMEONE_ELSE, assignee: ['a', contactId] },
         contactId
       ).consulteeFilter
     ).toMatchObject({
@@ -68,13 +81,13 @@ describe('buildConsultationFilter', () => {
   test('type matches any selected type', () => {
     expect(
       buildConsultationFilter(
-        { type: ['REQUEST_FOR_ADVICE', 'APPLICATION_NOTIFICATION'] },
+        { type: [REQUEST_FOR_ADVICE, APPLICATION_NOTIFICATION] },
         contactId
       ).consulteeFilter
     ).toEqual({
       consultationStatus: openStatuses,
       consultationType: {
-        $in: ['REQUEST_FOR_ADVICE', 'APPLICATION_NOTIFICATION']
+        $in: [REQUEST_FOR_ADVICE, APPLICATION_NOTIFICATION]
       }
     })
   })
@@ -102,8 +115,8 @@ describe('buildConsultationFilter', () => {
   test('combines sections', () => {
     const { licenceFilter, consulteeFilter } = buildConsultationFilter(
       {
-        show: 'assigned-to-me',
-        type: ['REQUEST_FOR_ADVICE'],
+        show: ASSIGNED_TO_ME,
+        type: [REQUEST_FOR_ADVICE],
         area: ['South Inshore']
       },
       contactId
@@ -111,7 +124,7 @@ describe('buildConsultationFilter', () => {
 
     expect(consulteeFilter).toEqual({
       consultationStatus: openStatuses,
-      consultationType: { $in: ['REQUEST_FOR_ADVICE'] },
+      consultationType: { $in: [REQUEST_FOR_ADVICE] },
       'assignedTo.contactId': contactId
     })
     expect(licenceFilter.marinePlanAreas.$in).toHaveLength(1)
@@ -128,38 +141,38 @@ describe('applyAssigneeList', () => {
     expect(
       applyAssigneeList(
         {
-          show: 'unassigned',
+          show: UNASSIGNED,
           assignee: ['alex'],
-          type: ['REQUEST_FOR_ADVICE']
+          type: [REQUEST_FOR_ADVICE]
         },
         assignees
       )
-    ).toEqual({ show: 'unassigned', type: ['REQUEST_FOR_ADVICE'] })
+    ).toEqual({ show: UNASSIGNED, type: [REQUEST_FOR_ADVICE] })
   })
 
   test('keeps only assignee ids that are in the list', () => {
     expect(
       applyAssigneeList(
-        { show: 'assigned-to-someone-else', assignee: ['alex', 'gone'] },
+        { show: ASSIGNED_TO_SOMEONE_ELSE, assignee: ['alex', 'gone'] },
         assignees
       )
-    ).toEqual({ show: 'assigned-to-someone-else', assignee: ['alex'] })
+    ).toEqual({ show: ASSIGNED_TO_SOMEONE_ELSE, assignee: ['alex'] })
   })
 
   test('falls back to anyone else when every assignee id is stale', () => {
     expect(
       applyAssigneeList(
-        { show: 'assigned-to-someone-else', assignee: ['gone'] },
+        { show: ASSIGNED_TO_SOMEONE_ELSE, assignee: ['gone'] },
         assignees
       )
-    ).toEqual({ show: 'assigned-to-someone-else' })
+    ).toEqual({ show: ASSIGNED_TO_SOMEONE_ELSE })
   })
 
   test('falls back to all consultations when nobody else has an open consultation', () => {
     expect(
       applyAssigneeList(
         {
-          show: 'assigned-to-someone-else',
+          show: ASSIGNED_TO_SOMEONE_ELSE,
           assignee: ['alex'],
           area: ['South Inshore']
         },

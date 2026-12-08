@@ -43,14 +43,15 @@ const getAreaCondition = (area) =>
     : {}
 
 export const buildConsultationFilter = (filters, contactId) => {
-  const { type, area } = filters ?? {}
+  const safeFilters = filters ?? {}
+  const { type, area } = safeFilters
 
   return {
     licenceFilter: getAreaCondition(area),
     consulteeFilter: {
       consultationStatus: { $in: OPEN_STATUSES },
       ...(type?.length && { consultationType: { $in: type } }),
-      ...getAssigneeCondition(filters ?? {}, contactId)
+      ...getAssigneeCondition(safeFilters, contactId)
     }
   }
 }

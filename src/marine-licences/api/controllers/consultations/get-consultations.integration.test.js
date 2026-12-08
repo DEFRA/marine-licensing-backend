@@ -259,14 +259,26 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
 
       expect(references(body)).toEqual([])
     })
+
+    test('ignores a stale assignee and returns the filters it applied', async () => {
+      const { body } = await getConsultations({
+        show: 'assigned-to-someone-else',
+        assignee: [randomUUID()],
+        type: ['REQUEST_FOR_ADVICE']
+      })
+
+      expect(references(body)).toEqual(['MLA/2026/10003'])
+      expect(body.appliedFilters).toEqual({
+        show: 'assigned-to-someone-else',
+        type: ['REQUEST_FOR_ADVICE']
+      })
+    })
   })
 
-  test('ignores a stale assignee and returns the filters it applied', async () => {
-    const staleId = randomUUID()
-
+  test('drops the assignee filter when nobody else has an open consultation', async () => {
     const { body } = await getConsultations({
       show: 'assigned-to-someone-else',
-      assignee: [staleId],
+      assignee: [randomUUID()],
       type: ['REQUEST_FOR_ADVICE']
     })
 
