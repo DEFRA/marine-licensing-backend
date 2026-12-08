@@ -37,6 +37,7 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
         $addToSet: {
           consultationRequests: {
             consultationStartDate,
+            daysToRespondForConsultees,
             consultees: consultees?.map(withConsultationStatus)
           }
         },

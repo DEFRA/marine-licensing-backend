@@ -54,6 +54,7 @@ describe('addConsultationRequest', async () => {
           consultationRequests: {
             consultationStartDate:
               mockMasConsultationRequestMessageBody.consultationStartDate,
+            daysToRespondForConsultees: 21,
             consultees: [
               {
                 ...mockMasConsultationRequestMessageBody.consultees[0],
