@@ -3,10 +3,11 @@ import {
   mockMasConsultationRequestMessageBody,
   mockMasConsultationRequestSqsMessage
 } from './test-fixtures.js'
+import { MAS_CONSULTATION_STATUS } from '../../../constants/marine-licence.js'
 import { addConsultationRequest } from './add-consultation-request.js'
-import { sendConsultationRequestEmail } from './send-application-notice-email.js'
+import { sendConsultationRequestEmail } from './send-consultation-request-email.js'
 
-vi.mock('./send-application-notice-email.js', () => ({
+vi.mock('./send-consultation-request-email.js', () => ({
   sendConsultationRequestEmail: vi.fn()
 }))
 
@@ -38,6 +39,17 @@ describe('addConsultationRequest', async () => {
 
     vi.spyOn(mockMongo, 'collection').mockImplementation(mockDb.collection)
     const server = buildServer()
+    const expectedConsultationRequest = {
+      consultationStartDate:
+        mockMasConsultationRequestMessageBody.consultationStartDate,
+      daysToRespondForConsultees: 21,
+      consultees: [
+        {
+          ...mockMasConsultationRequestMessageBody.consultees[0],
+          consultationStatus: MAS_CONSULTATION_STATUS.NO_RESPONSE_NEEDED
+        }
+      ]
+    }
 
     await addConsultationRequest(server.db, server.logger, {
       body,
@@ -47,22 +59,11 @@ describe('addConsultationRequest', async () => {
     expect(mockDb.collection).toHaveBeenCalledWith('marine-licences')
     expect(mockFindOneAndUpdate).toHaveBeenCalledWith(
       {
-        applicationReference: body.applicationReference
+        applicationReference: body.applicationReference,
+        consultationRequests: { $ne: expectedConsultationRequest }
       },
       {
-        $addToSet: {
-          consultationRequests: {
-            consultationStartDate:
-              mockMasConsultationRequestMessageBody.consultationStartDate,
-            daysToRespondForConsultees: 21,
-            consultees: [
-              {
-                ...mockMasConsultationRequestMessageBody.consultees[0],
-                consultationStatus: 'NO_RESPONSE_NEEDED'
-              }
-            ]
-          }
-        },
+        $push: { consultationRequests: expectedConsultationRequest },
         $set: {
           updatedAt: new Date(),
           updatedBy: mockMasConsultationRequestSqsMessage.MessageId
@@ -85,7 +86,7 @@ describe('addConsultationRequest', async () => {
     })
 
     expect(
-      mockFindOneAndUpdate.mock.calls[0][1].$addToSet.consultationRequests
+      mockFindOneAndUpdate.mock.calls[0][1].$push.consultationRequests
         .consultees
     ).toEqual([{ ...consultee, consultationStatus: 'RESPONSE_NEEDED' }])
   })
@@ -107,6 +108,8 @@ describe('addConsultationRequest', async () => {
 
     expect(sendConsultationRequestEmail).toHaveBeenCalledTimes(1)
     expect(sendConsultationRequestEmail).toHaveBeenCalledWith({
+      db: server.db,
+      logger: server.logger,
       consultationType: consultee.consultationType,
       consulteeId: consultee.organisationId,
       marineLicenceId: mockLicenceId,
@@ -139,7 +142,27 @@ describe('addConsultationRequest', async () => {
           reference: mockMasConsultationRequestMessageBody.applicationReference
         }
       },
-      `No marine licence found for applicationReference ${body.applicationReference}`
+      `No marine licence found for applicationReference ${body.applicationReference}, or this consultation request was already added`
+    )
+    expect(sendConsultationRequestEmail).not.toHaveBeenCalled()
+  })
+
+  it('should log and not rethrow when a consultee email fails', async () => {
+    const server = buildServer()
+    const emailError = new Error('Dynamics is down')
+    vi.mocked(sendConsultationRequestEmail).mockRejectedValueOnce(emailError)
+    const [consultee] = mockMasConsultationRequestMessageBody.consultees
+
+    await expect(
+      addConsultationRequest(server.db, server.logger, {
+        body,
+        id: mockMasConsultationRequestSqsMessage.MessageId
+      })
+    ).resolves.toEqual({ _id: mockLicenceId })
+
+    expect(server.logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ error: expect.anything() }),
+      `Failed to send consultation request email to consultee ${consultee.organisationId} for applicationReference ${body.applicationReference}`
     )
   })
 

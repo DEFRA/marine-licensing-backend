@@ -4,7 +4,7 @@ import { config } from '../../../../config.js'
 import { sendEmail } from '../../../../shared/helpers/email.js'
 import { getDynamicsAccessToken } from '../../../../shared/common/helpers/dynamics/get-access-token.js'
 import { MAS_CONSULTATION_APPLICATION_TYPES } from '../../../constants/marine-licence.js'
-import { sendConsultationRequestEmail } from './send-application-notice-email.js'
+import { sendConsultationRequestEmail } from './send-consultation-request-email.js'
 import {
   mockMasApplicationReference,
   mockMasConsulteeOrganisationId,
@@ -21,6 +21,12 @@ vi.mock('../../../../shared/common/helpers/dynamics/get-access-token.js')
 const projectName = 'Test project'
 const marineLicenceId = '6af488a086d0d0ffbf19d2c4'
 const accessToken = 'access-token'
+
+const mockInsertOne = vi.fn()
+const mockDb = {
+  collection: vi.fn().mockReturnValue({ insertOne: mockInsertOne })
+}
+const mockLogger = { warn: vi.fn() }
 
 const templateIds = {
   notifyApplicationNotification: 'application-notification-template-id',
@@ -54,6 +60,8 @@ const setupMocks = ({ isDynamicsEnabled = true } = {}) => {
 
 const send = (overrides = {}) =>
   sendConsultationRequestEmail({
+    db: mockDb,
+    logger: mockLogger,
     applicationReference: mockMasApplicationReference,
     projectName,
     consultationType: MAS_CONSULTATION_APPLICATION_TYPES.REQUEST_FOR_ADVICE,
@@ -121,6 +129,30 @@ describe('sendConsultationRequestEmail', () => {
       })
     }
   )
+
+  it('records the send result in the email queue', async () => {
+    setupMocks()
+
+    await send()
+
+    expect(mockDb.collection).toHaveBeenCalledWith('email-queue')
+    expect(mockInsertOne).toHaveBeenCalledWith({
+      applicationReferenceNumber: mockMasApplicationReference,
+      status: 'success'
+    })
+  })
+
+  it('warns and sends nothing when the account has no email address', async () => {
+    setupMocks().mockResolvedValue({ payload: { name: mockMasUserName } })
+
+    await send()
+
+    expect(sendEmail).not.toHaveBeenCalled()
+    expect(mockInsertOne).not.toHaveBeenCalled()
+    expect(mockLogger.warn).toHaveBeenCalledWith(
+      `Skipping consultation request email for ${mockMasApplicationReference}: no email address on Dynamics account ${mockMasConsulteeOrganisationId}`
+    )
+  })
 
   it('sends an empty marinePlanAreas when the licence has none', async () => {
     setupMocks()

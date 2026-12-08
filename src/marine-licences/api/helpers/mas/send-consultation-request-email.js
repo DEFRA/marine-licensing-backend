@@ -33,6 +33,8 @@ const getConsulteeAccount = async (consulteeId) => {
 }
 
 export const sendConsultationRequestEmail = async ({
+  db,
+  logger,
   applicationReference,
   projectName,
   consultationType,
@@ -61,7 +63,14 @@ export const sendConsultationRequestEmail = async ({
 
   const { name, emailaddress1: userEmail } = account
 
-  await sendEmail({
+  if (!userEmail) {
+    logger.warn(
+      `Skipping consultation request email for ${applicationReference}: no email address on Dynamics account ${consulteeId}`
+    )
+    return
+  }
+
+  const result = await sendEmail({
     templateId,
     userEmail,
     personalisation: {
@@ -77,5 +86,10 @@ export const sendConsultationRequestEmail = async ({
     },
     applicationReference,
     projectType: 'marine-licence'
+  })
+
+  await db.collection('email-queue').insertOne({
+    applicationReferenceNumber: applicationReference,
+    ...result
   })
 }
