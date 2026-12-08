@@ -103,7 +103,7 @@
   "devDependencies": {
     "@babel/core": "7.29.7",
     "@babel/preset-env": "7.29.5",
-    "@vitest/coverage-v8": "5.0.5",
+    "@vitest/coverage-v8": "5.1.2",
     "audit-ci": "7.1.0",
     "autoprefixer": "10.7.0",
     "eslint": "9.35.0",
@@ -111,7 +111,7 @@
     "mongodb-memory-server": "11.4.0",
     "neostandard": "0.14.1",
     "prettier": "3.10.1",
-    "vitest": "5.0.5",
+    "vitest": "5.1.2",
     "vitest-fetch-mock": "0.4.5"
   }
 }
