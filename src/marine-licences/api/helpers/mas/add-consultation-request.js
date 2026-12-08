@@ -65,6 +65,12 @@ const getDuration = (logger, { applicationReference, duration }) => {
 export const addConsultationRequest = async (db, logger, { body, id }) => {
   const { applicationReference, consultationStartDate, consultees } = body
   const duration = getDuration(logger, body)
+  const {
+    applicationReference,
+    consultationStartDate,
+    daysToRespondForConsultees,
+    consultees
+  } = body
 
   const updatedAt = new Date()
 
@@ -80,6 +86,7 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
           consultationRequests: {
             consultationStartDate,
             ...(duration !== null && { duration }),
+            daysToRespondForConsultees,
             consultees: consultees?.map(withConsultationStatus)
           }
         },
