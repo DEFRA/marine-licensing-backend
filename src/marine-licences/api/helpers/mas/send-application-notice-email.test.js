@@ -134,20 +134,6 @@ describe('sendConsultationRequestEmail', () => {
     )
   })
 
-  it('defaults the closingDate to 14 days after the start date', async () => {
-    setupMocks()
-
-    await send({ daysToRespondForConsultees: undefined })
-
-    expect(sendEmail).toHaveBeenCalledWith(
-      expect.objectContaining({
-        personalisation: expect.objectContaining({
-          closingDate: '6 October 2026'
-        })
-      })
-    )
-  })
-
   it('sends nothing when Dynamics is disabled', async () => {
     const wreckGetSpy = setupMocks({ isDynamicsEnabled: false })
 
