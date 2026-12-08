@@ -373,13 +373,13 @@ const config = convict({
         env: 'NOTIFY_MARINE_LICENCE_RESUBMIT_SITE_NOTICE_EVIDENCE_TEMPLATE_ID'
       },
       notifyRequestForAdvice: {
-        doc: 'Notify template ID for an email asking the applicant for the request for advice',
+        doc: 'Notify template ID for the request for advice email to a consultee',
         format: String,
         default: '18fbcdf3-731a-4028-abf0-747a90a4170b',
         env: 'NOTIFY_MARINE_LICENCE_REQUEST_FOR_ADVICE_TEMPLATE_ID'
       },
       notifyApplicationNotification: {
-        doc: 'Notify template ID for an email asking the applicant for the application notification',
+        doc: 'Notify template ID for the application notification email to a consultee',
         format: String,
         default: 'a09b4129-06bd-48d6-8cee-c235d4fd5d47',
         env: 'NOTIFY_MARINE_LICENCE_APPLICATION_NOTIFICATION_TEMPLATE_ID'
