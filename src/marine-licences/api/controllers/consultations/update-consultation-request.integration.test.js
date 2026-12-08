@@ -51,10 +51,12 @@ describe('PATCH /marine-licence/update-consultation-request - integration tests'
     await seedMarineLicence([
       {
         consultationStartDate: '2026-06-01T00:00:00.000Z',
+        daysToRespondForConsultees: 21,
         consultees: [consultee(otherOrgId)]
       },
       {
         consultationStartDate: '2026-03-01T00:00:00.000Z',
+        daysToRespondForConsultees: 21,
         consultees: [consultee(otherOrgId), consultee(consulteeOrgId)]
       }
     ])
@@ -70,10 +72,12 @@ describe('PATCH /marine-licence/update-consultation-request - integration tests'
     expect(updated.consultationRequests).toEqual([
       {
         consultationStartDate: '2026-06-01T00:00:00.000Z',
+        daysToRespondForConsultees: 21,
         consultees: [consultee(otherOrgId)]
       },
       {
         consultationStartDate: '2026-03-01T00:00:00.000Z',
+        daysToRespondForConsultees: 21,
         consultees: [
           consultee(otherOrgId),
           {
@@ -95,6 +99,7 @@ describe('PATCH /marine-licence/update-consultation-request - integration tests'
     await seedMarineLicence([
       {
         consultationStartDate: '2026-03-01T00:00:00.000Z',
+        daysToRespondForConsultees: 21,
         consultees: [consultee(otherOrgId)]
       }
     ])
@@ -113,6 +118,7 @@ describe('PATCH /marine-licence/update-consultation-request - integration tests'
     await seedMarineLicence([
       {
         consultationStartDate: '2026-03-01T00:00:00.000Z',
+        daysToRespondForConsultees: 21,
         consultees: [consultee(otherOrgId), notified]
       }
     ])
@@ -142,6 +148,7 @@ describe('PATCH /marine-licence/update-consultation-request - integration tests'
     await seedMarineLicence([
       {
         consultationStartDate: '2026-03-01T00:00:00.000Z',
+        daysToRespondForConsultees: 21,
         consultees: [consultee(otherOrgId), existing]
       }
     ])
@@ -162,6 +169,7 @@ describe('PATCH /marine-licence/update-consultation-request - integration tests'
     await seedMarineLicence([
       {
         consultationStartDate: '2026-03-01T00:00:00.000Z',
+        daysToRespondForConsultees: 21,
         consultees: [consultee(consulteeOrgId)]
       }
     ])
