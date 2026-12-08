@@ -7,14 +7,11 @@ import {
 } from '../../../constants/marine-licence.js'
 import { sendConsultationRequestEmail } from './send-consultation-request-email.js'
 
-const withConsultationStatus = (consultee) => ({
-  ...consultee,
-  consultationStatus:
-    consultee.consultationType ===
-    MAS_CONSULTATION_APPLICATION_TYPES.APPLICATION_NOTIFICATION
-      ? MAS_CONSULTATION_STATUS.NO_RESPONSE_NEEDED
-      : MAS_CONSULTATION_STATUS.RESPONSE_NEEDED
-})
+const getConsultationStatus = (consultationType) =>
+  consultationType ===
+  MAS_CONSULTATION_APPLICATION_TYPES.APPLICATION_NOTIFICATION
+    ? MAS_CONSULTATION_STATUS.NO_RESPONSE_NEEDED
+    : MAS_CONSULTATION_STATUS.RESPONSE_NEEDED
 
 const emailConsultees = async (db, logger, licence, body) => {
   const { _id: marineLicenceId, projectName, marinePlanAreas } = licence
@@ -63,7 +60,10 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
   const consultationRequest = {
     consultationStartDate,
     daysToRespondForConsultees,
-    consultees: consultees?.map(withConsultationStatus)
+    consultees: consultees?.map((consultee) => ({
+      ...consultee,
+      consultationStatus: getConsultationStatus(consultee.consultationType)
+    }))
   }
 
   let result
