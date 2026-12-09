@@ -18,7 +18,7 @@ const formatClosingDate = (consultationStartDate, duration) =>
 
 const getConsulteeAccount = async (consulteeId) => {
   const {
-    accountDetails: { apiUrl },
+    contactDetails: { baseUrl },
     isDynamicsEnabled
   } = config.get('dynamics')
 
@@ -27,10 +27,13 @@ const getConsulteeAccount = async (consulteeId) => {
   }
 
   const accessToken = await getDynamicsAccessToken({ type: 'contactDetails' })
-  const { payload } = await Wreck.get(
-    apiUrl.replace('{{accountsId}}', consulteeId),
-    { headers: dynamicsHeaders(accessToken), json: 'force' }
-  )
+
+  const dynamicsAccountsUrl = `${baseUrl}/accounts(${consulteeId})?$select=name,emailaddress1`
+
+  const { payload } = await Wreck.get(dynamicsAccountsUrl, {
+    headers: dynamicsHeaders(accessToken),
+    json: 'force'
+  })
 
   return payload
 }

@@ -41,9 +41,7 @@ const setupMocks = ({ isDynamicsEnabled = true } = {}) => {
     if (key === 'dynamics') {
       return {
         isDynamicsEnabled,
-        accountDetails: {
-          apiUrl: 'https://dynamics.test/accounts({{accountsId}})'
-        }
+        contactDetails: { baseUrl: 'https://dynamics.test' }
       }
     }
     if (key === 'frontEndBaseUrl') {
@@ -87,7 +85,7 @@ describe('sendConsultationRequestEmail', () => {
       type: 'contactDetails'
     })
     expect(wreckGetSpy).toHaveBeenCalledWith(
-      `https://dynamics.test/accounts(${mockMasConsulteeOrganisationId})`,
+      `https://dynamics.test/accounts(${mockMasConsulteeOrganisationId})?$select=name,emailaddress1`,
       expect.objectContaining({
         headers: expect.objectContaining({
           Authorization: `Bearer ${accessToken}`
