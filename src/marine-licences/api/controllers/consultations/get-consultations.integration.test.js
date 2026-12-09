@@ -289,6 +289,72 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
     expect(body.appliedFilters).toEqual({ type: ['REQUEST_FOR_ADVICE'] })
   })
 
+  test('shows the latest open round when an earlier round for the organisation has closed', async () => {
+    await globalThis.mockMongo.collection(collectionMarineLicences).insertOne(
+      createCompleteMarineLicence({
+        _id: new ObjectId(),
+        applicationReference: 'MLA/2026/20001',
+        consultationRequests: [
+          {
+            consultationStartDate: '2026-10-01T09:00:00.000Z',
+            daysToRespondForConsultees: 14,
+            consultees: [
+              consultee(consulteeOrgId, {
+                consultationStatus: 'RESPONSE_NEEDED',
+                notes: 'Round 1'
+              })
+            ]
+          },
+          {
+            consultationStartDate: '2026-11-15T09:00:00.000Z',
+            daysToRespondForConsultees: 14,
+            consultees: [
+              consultee(consulteeOrgId, {
+                consultationStatus: 'RESPONSE_NEEDED',
+                notes: 'Round 2'
+              })
+            ]
+          }
+        ]
+      })
+    )
+
+    const { body } = await getConsultations()
+
+    expect(body.openCount).toBe(1)
+    expect(body.consultations).toEqual([
+      expect.objectContaining({
+        applicationReference: 'MLA/2026/20001',
+        consultationStartDate: '2026-11-15T09:00:00.000Z',
+        notes: 'Round 2'
+      })
+    ])
+  })
+
+  test('closing soon excludes notifications', async () => {
+    await globalThis.mockMongo.collection(collectionMarineLicences).insertMany([
+      licence({
+        reference: 'MLA/2026/30001',
+        startDate: '2026-11-13T09:00:00.000Z',
+        consultees: [
+          consultee(consulteeOrgId, {
+            consultationType: 'REQUEST_FOR_ADVICE',
+            consultationStatus: 'RESPONSE_NEEDED'
+          })
+        ]
+      }),
+      licence({
+        reference: 'MLA/2026/30002',
+        startDate: '2026-11-13T09:00:00.000Z',
+        consultees: [consultee(consulteeOrgId)]
+      })
+    ])
+
+    const { body } = await getConsultations({ closingSoon: true })
+
+    expect(references(body)).toEqual(['MLA/2026/30001'])
+  })
+
   test('returns 400 for an invalid filter', async () => {
     const { statusCode } = await getConsultations({ show: 'everyone' })
 
