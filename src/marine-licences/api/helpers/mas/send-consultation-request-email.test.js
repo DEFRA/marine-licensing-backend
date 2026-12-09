@@ -154,6 +154,27 @@ describe('sendConsultationRequestEmail', () => {
     )
   })
 
+  test.each([
+    `${mockMasConsulteeOrganisationId})?$select=emailaddress1`,
+    "$'",
+    'not-a-guid',
+    undefined
+  ])(
+    'warns and calls neither Dynamics nor Notify when the consultee ID is %s',
+    async (consulteeId) => {
+      const wreckGetSpy = setupMocks()
+
+      await expect(send({ consulteeId })).resolves.toBe(false)
+
+      expect(getDynamicsAccessToken).not.toHaveBeenCalled()
+      expect(wreckGetSpy).not.toHaveBeenCalled()
+      expect(sendEmail).not.toHaveBeenCalled()
+      expect(mockLogger.warn).toHaveBeenCalledWith(
+        `Skipping consultation request email for ${mockMasApplicationReference}: invalid consultee ID ${consulteeId}`
+      )
+    }
+  )
+
   it('sends an empty marinePlanAreas when the licence has none', async () => {
     setupMocks()
 

@@ -3,7 +3,10 @@ import { addDays, format } from 'date-fns'
 import { config } from '../../../../config.js'
 import { sendEmail } from '../../../../shared/helpers/email.js'
 import { getDynamicsAccessToken } from '../../../../shared/common/helpers/dynamics/get-access-token.js'
-import { dynamicsHeaders } from '../../../../shared/common/helpers/dynamics/get-contact-details.js'
+import {
+  dynamicsHeaders,
+  isValidGuid
+} from '../../../../shared/common/helpers/dynamics/get-contact-details.js'
 import { MAS_CONSULTATION_APPLICATION_TYPES } from '../../../constants/marine-licence.js'
 
 const listFormat = new Intl.ListFormat('en-GB', { type: 'conjunction' })
@@ -54,6 +57,13 @@ export const sendConsultationRequestEmail = async ({
     MAS_CONSULTATION_APPLICATION_TYPES.APPLICATION_NOTIFICATION
       ? marineLicence.notifyApplicationNotification
       : marineLicence.notifyRequestForAdvice
+
+  if (!isValidGuid(consulteeId)) {
+    logger.warn(
+      `Skipping consultation request email for ${applicationReference}: invalid consultee ID ${consulteeId}`
+    )
+    return false
+  }
 
   const account = await getConsulteeAccount(consulteeId)
 
