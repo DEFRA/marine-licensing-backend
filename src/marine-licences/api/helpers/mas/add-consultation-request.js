@@ -112,7 +112,7 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
 
   const consultationRequest = {
     consultationStartDate,
-    daysToRespondForConsultees,
+    ...(daysToRespondForConsultees && { daysToRespondForConsultees }),
     consultees: consultees?.map((consultee) => ({
       ...consultee,
       consultationStatus: getConsultationStatus(consultee.consultationType)

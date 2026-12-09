@@ -36,7 +36,7 @@ describe('addConsultationRequest', async () => {
   const body = JSON.parse(mockMasConsultationRequestSqsMessage.Body)
 
   const storedRequest = () =>
-    mockFindOneAndUpdate.mock.calls[0][1].$addToSet.consultationRequests
+    mockFindOneAndUpdate.mock.calls[0][1].$push.consultationRequests
 
   it('should update marine licence with new consultee request', async () => {
     const { mockMongo } = global
@@ -90,10 +90,9 @@ describe('addConsultationRequest', async () => {
       id: mockMasConsultationRequestSqsMessage.MessageId
     })
 
-    expect(
-      mockFindOneAndUpdate.mock.calls[0][1].$push.consultationRequests
-        .consultees
-    ).toEqual([{ ...consultee, consultationStatus: 'RESPONSE_NEEDED' }])
+    expect(storedRequest().consultees).toEqual([
+      { ...consultee, consultationStatus: 'RESPONSE_NEEDED' }
+    ])
   })
 
   it('should send a consultation request email to each consultee', async () => {
@@ -124,11 +123,6 @@ describe('addConsultationRequest', async () => {
       consultationStartDate: body.consultationStartDate,
       daysToRespondForConsultees: body.daysToRespondForConsultees
     })
-  })
-
-    expect(storedRequest().consultees).toEqual([
-      { ...consultee, consultationStatus: 'RESPONSE_NEEDED' }
-    ])
   })
 
   it('should store an unexpected whole number of days and log a warning', async () => {
