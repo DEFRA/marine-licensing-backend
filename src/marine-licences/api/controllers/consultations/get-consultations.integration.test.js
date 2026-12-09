@@ -31,7 +31,7 @@ describe('GET /marine-licence/consultations - integration tests', async () => {
       currentRelationshipId: relationshipId
     })
 
-  test('returns one row per licence with its matching consultation, latest start date first', async () => {
+  test('returns one row per licence with its matching consultation, days to respond and marine plan areas, latest start date first', async () => {
     const olderForOrg = new ObjectId()
     const newerForOrg = new ObjectId()
 
@@ -56,12 +56,14 @@ describe('GET /marine-licence/consultations - integration tests', async () => {
       createCompleteMarineLicence({
         _id: newerForOrg,
         applicationReference: 'MLA/2026/00002',
+        marinePlanAreas: ['South inshore', 'South West inshore'],
         consultationRequests: [
           {
             consultationStartDate: '2026-03-01T00:00:00.000Z',
             consultees: [
               { ...consultee(consulteeOrgId), assignedTo: contactId }
-            ]
+            ],
+            daysToRespondForConsultees: 14
           }
         ]
       }),
@@ -86,16 +88,19 @@ describe('GET /marine-licence/consultations - integration tests', async () => {
         id: newerForOrg.toString(),
         projectName: 'Test Marine Licence Project',
         applicationReference: 'MLA/2026/00002',
+        marinePlanAreas: ['South inshore', 'South West inshore'],
         consultationType: 'APPLICATION_NOTIFICATION',
         consultationStatus: 'NO_RESPONSE_NEEDED',
         consultationStartDate: '2026-03-01T00:00:00.000Z',
         notes: `Notes for ${consulteeOrgId}`,
-        assignedTo: contactId
+        assignedTo: contactId,
+        daysToRespondForConsultees: 14
       },
       {
         id: olderForOrg.toString(),
         projectName: 'Test Marine Licence Project',
         applicationReference: 'MLA/2026/00001',
+        marinePlanAreas: [],
         consultationType: 'APPLICATION_NOTIFICATION',
         consultationStatus: 'NO_RESPONSE_NEEDED',
         consultationStartDate: '2026-01-01T00:00:00.000Z',
