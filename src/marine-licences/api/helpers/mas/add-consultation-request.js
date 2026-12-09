@@ -2,6 +2,7 @@ import { collectionMarineLicences } from '../../../../shared/common/constants/db
 import { structureErrorForECS } from '../../../../shared/common/helpers/logging/logger.js'
 import {
   MAS_CONSULTATION_APPLICATION_TYPES,
+  MAS_CONSULTATION_DURATION_DAYS,
   MAS_CONSULTATION_STATUS,
   MAS_EVENT_ACTION
 } from '../../../constants/marine-licence.js'
@@ -49,13 +50,65 @@ const emailConsultees = async (db, logger, licence, body) => {
   })
 }
 
+const logDurationWarning = (
+  logger,
+  { applicationReference, outcome, reason },
+  message
+) =>
+  logger.warn(
+    {
+      event: {
+        action: MAS_EVENT_ACTION.CONSULTATION_DURATION_UNEXPECTED,
+        outcome,
+        reference: applicationReference,
+        reason
+      }
+    },
+    message
+  )
+
+const getDaysToRespondForConsultees = (
+  logger,
+  { applicationReference, daysToRespondForConsultees }
+) => {
+  if (
+    !Number.isInteger(daysToRespondForConsultees) ||
+    daysToRespondForConsultees <= 0
+  ) {
+    logDurationWarning(
+      logger,
+      {
+        applicationReference,
+        outcome: 'failure',
+        reason: 'missing or invalid duration'
+      },
+      `Consultation request for applicationReference ${applicationReference} has a missing or invalid duration: ${JSON.stringify(daysToRespondForConsultees)}`
+    )
+    return null
+  }
+
+  if (
+    !Object.values(MAS_CONSULTATION_DURATION_DAYS).includes(
+      daysToRespondForConsultees
+    )
+  ) {
+    logDurationWarning(
+      logger,
+      {
+        applicationReference,
+        outcome: 'success',
+        reason: 'unexpected duration'
+      },
+      `Consultation request for applicationReference ${applicationReference} has an unexpected duration of ${daysToRespondForConsultees} days`
+    )
+  }
+
+  return daysToRespondForConsultees
+}
+
 export const addConsultationRequest = async (db, logger, { body, id }) => {
-  const {
-    applicationReference,
-    consultationStartDate,
-    daysToRespondForConsultees,
-    consultees
-  } = body
+  const { applicationReference, consultationStartDate, consultees } = body
+  const daysToRespondForConsultees = getDaysToRespondForConsultees(logger, body)
 
   const consultationRequest = {
     consultationStartDate,

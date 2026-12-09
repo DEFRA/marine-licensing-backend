@@ -58,6 +58,7 @@ describe('GET /marine-licence/consultation/{id} - integration tests', async () =
       id: marineLicenceId.toString(),
       projectName: 'Test Marine Licence Project',
       applicationReference: 'MLA/2026/00001',
+      marinePlanAreas: [],
       consultationType: 'REQUEST_FOR_ADVICE',
       consultationStatus: 'RESPONSE_NEEDED',
       consultationStartDate: '2026-03-01T00:00:00.000Z'

@@ -10,6 +10,7 @@ import { sendConsultationRequestEmail } from './send-consultation-request-email.
 vi.mock('./send-consultation-request-email.js', () => ({
   sendConsultationRequestEmail: vi.fn()
 }))
+import { MAS_EVENT_ACTION } from '../../../constants/marine-licence.js'
 
 describe('addConsultationRequest', async () => {
   beforeEach(() => {
@@ -33,6 +34,9 @@ describe('addConsultationRequest', async () => {
   })
 
   const body = JSON.parse(mockMasConsultationRequestSqsMessage.Body)
+
+  const storedRequest = () =>
+    mockFindOneAndUpdate.mock.calls[0][1].$addToSet.consultationRequests
 
   it('should update marine licence with new consultee request', async () => {
     const { mockMongo } = global
@@ -71,6 +75,7 @@ describe('addConsultationRequest', async () => {
       },
       { returnDocument: 'after' }
     )
+    expect(server.logger.warn).not.toHaveBeenCalled()
   })
 
   it('should set RESPONSE_NEEDED for any consultation type other than APPLICATION_NOTIFICATION', async () => {
@@ -120,6 +125,58 @@ describe('addConsultationRequest', async () => {
       daysToRespondForConsultees: body.daysToRespondForConsultees
     })
   })
+
+    expect(storedRequest().consultees).toEqual([
+      { ...consultee, consultationStatus: 'RESPONSE_NEEDED' }
+    ])
+  })
+
+  it('should store an unexpected whole number of days and log a warning', async () => {
+    const server = buildServer()
+
+    await addConsultationRequest(server.db, server.logger, {
+      body: { ...body, daysToRespondForConsultees: 30 },
+      id: mockMasConsultationRequestSqsMessage.MessageId
+    })
+
+    expect(storedRequest().daysToRespondForConsultees).toBe(30)
+    expect(server.logger.warn).toHaveBeenCalledWith(
+      {
+        event: {
+          action: MAS_EVENT_ACTION.CONSULTATION_DURATION_UNEXPECTED,
+          outcome: 'success',
+          reference: body.applicationReference,
+          reason: 'unexpected duration'
+        }
+      },
+      `Consultation request for applicationReference ${body.applicationReference} has an unexpected duration of 30 days`
+    )
+  })
+
+  it.each([undefined, null, 0, 14.5, '14'])(
+    'should not store daysToRespondForConsultees of %s and should log a warning',
+    async (daysToRespondForConsultees) => {
+      const server = buildServer()
+
+      await addConsultationRequest(server.db, server.logger, {
+        body: { ...body, daysToRespondForConsultees },
+        id: mockMasConsultationRequestSqsMessage.MessageId
+      })
+
+      expect(storedRequest()).not.toHaveProperty('daysToRespondForConsultees')
+      expect(server.logger.warn).toHaveBeenCalledWith(
+        {
+          event: {
+            action: MAS_EVENT_ACTION.CONSULTATION_DURATION_UNEXPECTED,
+            outcome: 'failure',
+            reference: body.applicationReference,
+            reason: 'missing or invalid duration'
+          }
+        },
+        `Consultation request for applicationReference ${body.applicationReference} has a missing or invalid duration: ${JSON.stringify(daysToRespondForConsultees)}`
+      )
+    }
+  )
 
   it('should correctly log when no results are found', async () => {
     const { mockMongo } = global
