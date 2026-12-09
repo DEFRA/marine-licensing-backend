@@ -15,6 +15,7 @@ describe('PATCH /marine-licence/assign-consultation - integration tests', async 
   const consulteeOrgId = randomUUID()
   const otherOrgId = randomUUID()
   const marineLicenceId = new ObjectId()
+  const otherMarineLicenceId = new ObjectId()
 
   const consultee = (organisationId) => ({
     organisationId,
@@ -24,13 +25,14 @@ describe('PATCH /marine-licence/assign-consultation - integration tests', async 
 
   const assignConsultation = ({
     user = contactId,
+    ids = [marineLicenceId.toString()],
     roles = [`${relationshipId}:Consultee:3`]
   } = {}) =>
     makePatchRequest({
       server: getServer(),
       url: '/marine-licence/assign-consultation',
       contactId,
-      payload: { id: marineLicenceId.toString(), user },
+      payload: { ids, user },
       relationships: [
         `${relationshipId}:${consulteeOrgId}:Consultee Org:0:Employee:0`
       ],
@@ -62,6 +64,32 @@ describe('PATCH /marine-licence/assign-consultation - integration tests', async 
     expect(updated.updatedBy).toBe(contactId)
   })
 
+  test('assigns every consultation in the list', async () => {
+    const consultationRequests = [
+      {
+        consultationStartDate: '2026-06-01T00:00:00.000Z',
+        consultees: [consultee(consulteeOrgId)]
+      }
+    ]
+    await insertMarineLicence({ _id: marineLicenceId, consultationRequests })
+    await insertMarineLicence({
+      _id: otherMarineLicenceId,
+      consultationRequests
+    })
+
+    const { statusCode } = await assignConsultation({
+      ids: [marineLicenceId.toString(), otherMarineLicenceId.toString()]
+    })
+
+    expect(statusCode).toBe(200)
+    for (const id of [marineLicenceId, otherMarineLicenceId]) {
+      const updated = await findMarineLicence(id)
+      expect(updated.consultationRequests[0].consultees[0].assignedTo).toBe(
+        contactId
+      )
+    }
+  })
+
   test('returns 403 when assigning to another user', async () => {
     const { statusCode, body } = await assignConsultation({
       user: randomUUID()
@@ -91,5 +119,27 @@ describe('PATCH /marine-licence/assign-consultation - integration tests', async 
     const { statusCode } = await assignConsultation()
 
     expect(statusCode).toBe(404)
+  })
+
+  test('returns 404 and assigns nothing when any licence is not a consultation for the organisation', async () => {
+    await insertMarineLicence({
+      _id: marineLicenceId,
+      consultationRequests: [
+        {
+          consultationStartDate: '2026-06-01T00:00:00.000Z',
+          consultees: [consultee(consulteeOrgId)]
+        }
+      ]
+    })
+
+    const { statusCode } = await assignConsultation({
+      ids: [marineLicenceId.toString(), otherMarineLicenceId.toString()]
+    })
+
+    expect(statusCode).toBe(404)
+    const unchanged = await findMarineLicence(marineLicenceId)
+    expect(unchanged.consultationRequests[0].consultees[0].assignedTo).toBe(
+      undefined
+    )
   })
 })

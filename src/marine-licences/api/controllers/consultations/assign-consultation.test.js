@@ -22,7 +22,7 @@ describe('PATCH /marine-licence/assign-consultation', () => {
     }
     vi.spyOn(mockMongo, 'collection').mockImplementation(function () {
       return {
-        findOne: vi.fn().mockRejectedValue(new Error('Database failed'))
+        countDocuments: vi.fn().mockRejectedValue(new Error('Database failed'))
       }
     })
 
@@ -30,7 +30,7 @@ describe('PATCH /marine-licence/assign-consultation', () => {
       assignConsultationController.handler(
         {
           db: mockMongo,
-          payload: { id: new ObjectId().toHexString(), user: contactId },
+          payload: { ids: [new ObjectId().toHexString()], user: contactId },
           auth
         },
         mockHandler

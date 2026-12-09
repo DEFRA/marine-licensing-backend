@@ -20,46 +20,36 @@ export const assignConsultationController = {
   handler: async (request, h) => {
     try {
       const { payload, db, auth } = request
-      const { id, user, updatedAt, updatedBy } = payload
+      const { ids, user, updatedAt, updatedBy } = payload
       const organisationId = getConsulteeOrganisationIdFromAuthToken(auth)
 
       if (!getAssignableContactIds(auth).includes(user)) {
         throw Boom.forbidden('Not authorised to assign consultation to user')
       }
 
-      const marineLicenceId = ObjectId.createFromHexString(id)
       const marineLicences = db.collection(collectionMarineLicences)
-
-      const marineLicence = await marineLicences.findOne(
-        {
-          _id: marineLicenceId,
-          'consultationRequests.consultees.organisationId': organisationId
-        },
-        { projection: { consultationRequests: 1 } }
-      )
-
-      if (!marineLicence) {
-        throw Boom.notFound(`Consultation not found in Marine Licence ${id}`)
+      const filter = {
+        _id: { $in: ids.map((id) => ObjectId.createFromHexString(id)) },
+        'consultationRequests.consultees.organisationId': organisationId
       }
 
-      const consultationRequestIndex =
-        marineLicence.consultationRequests.findIndex(({ consultees }) =>
-          consultees.some(
-            (consultee) => consultee.organisationId === organisationId
-          )
+      const consultationCount = await marineLicences.countDocuments(filter)
+      if (consultationCount !== ids.length) {
+        throw Boom.notFound(
+          'Consultation not found in one or more Marine Licences'
         )
+      }
 
-      await marineLicences.updateOne(
-        { _id: marineLicenceId },
+      await marineLicences.updateMany(
+        filter,
         {
           $set: {
-            [`consultationRequests.${consultationRequestIndex}.consultees.$[consultee].assignedTo`]:
-              user,
+            'consultationRequests.$[].consultees.$[thisOrg].assignedTo': user,
             updatedAt,
             updatedBy
           }
         },
-        { arrayFilters: [{ 'consultee.organisationId': organisationId }] }
+        { arrayFilters: [{ 'thisOrg.organisationId': organisationId }] }
       )
 
       return h.response({ message: 'success' }).code(StatusCodes.OK)
