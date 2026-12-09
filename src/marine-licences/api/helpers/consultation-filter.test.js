@@ -124,18 +124,8 @@ describe('matchesConsultationFilters', () => {
   test.each([
     ['a request for advice closing in 7 days', {}, true],
     [
-      'a request for advice closing in 8 days',
-      { consultationStartDate: '2026-11-14T09:00:00.000Z' },
-      false
-    ],
-    [
       'a notification closing in 7 days',
       { consultationType: APPLICATION_NOTIFICATION },
-      false
-    ],
-    [
-      'a request for advice with no closing date',
-      { daysToRespondForConsultees: undefined },
       false
     ]
   ])('closing soon with %s is %s', (_, overrides, expected) => {

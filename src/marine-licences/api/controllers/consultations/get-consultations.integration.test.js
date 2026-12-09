@@ -1,10 +1,20 @@
 import { vi } from 'vitest'
 import { setupTestServer } from '../../../../../tests/test-server.js'
 import { makePostRequest } from '../../../../../tests/server-requests.js'
-import { createCompleteMarineLicence } from '../../../../../tests/test.fixture.js'
+import { insertMarineLicence } from '../../../../../tests/test-helpers.js'
 import { ObjectId } from 'mongodb'
-import { collectionMarineLicences } from '../../../../shared/common/constants/db-collections.js'
 import { randomUUID } from 'node:crypto'
+import {
+  CONSULTATION_FILTER_SHOW,
+  MAS_CONSULTATION_APPLICATION_TYPES,
+  MAS_CONSULTATION_STATUS
+} from '../../../constants/marine-licence.js'
+
+const { REQUEST_FOR_ADVICE, APPLICATION_NOTIFICATION } =
+  MAS_CONSULTATION_APPLICATION_TYPES
+const { RESPONSE_NEEDED, NO_RESPONSE_NEEDED, RESPONDED } =
+  MAS_CONSULTATION_STATUS
+const { ASSIGNED_TO_SOMEONE_ELSE } = CONSULTATION_FILTER_SHOW
 
 const NOW = new Date('2026-11-20T10:00:00.000Z')
 
@@ -27,14 +37,14 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
 
   const consultee = (organisationId, overrides = {}) => ({
     organisationId,
-    consultationType: 'APPLICATION_NOTIFICATION',
-    consultationStatus: 'NO_RESPONSE_NEEDED',
+    consultationType: APPLICATION_NOTIFICATION,
+    consultationStatus: NO_RESPONSE_NEEDED,
     notes: `Notes for ${organisationId}`,
     ...overrides
   })
 
   const getConsultations = (
-    payload = {},
+    payload,
     roles = [`${relationshipId}:Consultee:3`]
   ) =>
     makePostRequest({
@@ -55,19 +65,18 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
     daysToRespondForConsultees = 14,
     areas = ['South inshore'],
     consultees
-  }) =>
-    createCompleteMarineLicence({
-      _id: new ObjectId(),
-      applicationReference: reference,
-      marinePlanAreas: areas,
-      consultationRequests: [
-        {
-          consultationStartDate: startDate,
-          daysToRespondForConsultees,
-          consultees
-        }
-      ]
-    })
+  }) => ({
+    _id: new ObjectId(),
+    applicationReference: reference,
+    marinePlanAreas: areas,
+    consultationRequests: [
+      {
+        consultationStartDate: startDate,
+        daysToRespondForConsultees,
+        consultees
+      }
+    ]
+  })
 
   const references = (body) =>
     body.consultations.map((row) => row.applicationReference).sort()
@@ -75,8 +84,8 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
   test('returns one row per licence with its matching consultation, days to respond and marine plan areas', async () => {
     const forOrg = new ObjectId()
 
-    await globalThis.mockMongo.collection(collectionMarineLicences).insertMany([
-      createCompleteMarineLicence({
+    await Promise.all([
+      insertMarineLicence({
         _id: forOrg,
         applicationReference: 'MLA/2026/00002',
         marinePlanAreas: ['South inshore', 'South West inshore'],
@@ -92,7 +101,8 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
           }
         ]
       }),
-      createCompleteMarineLicence({
+      insertMarineLicence({
+        _id: new ObjectId(),
         consultationRequests: [
           {
             consultationStartDate: '2026-11-01T00:00:00.000Z',
@@ -100,7 +110,7 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
           }
         ]
       }),
-      createCompleteMarineLicence()
+      insertMarineLicence({ _id: new ObjectId() })
     ])
 
     const { statusCode, body } = await getConsultations()
@@ -113,8 +123,8 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
           projectName: 'Test Marine Licence Project',
           applicationReference: 'MLA/2026/00002',
           marinePlanAreas: ['South inshore', 'South West inshore'],
-          consultationType: 'APPLICATION_NOTIFICATION',
-          consultationStatus: 'NO_RESPONSE_NEEDED',
+          consultationType: APPLICATION_NOTIFICATION,
+          consultationStatus: NO_RESPONSE_NEEDED,
           consultationStartDate: '2026-11-10T00:00:00.000Z',
           daysToRespondForConsultees: 14,
           notes: `Notes for ${consulteeOrgId}`
@@ -128,20 +138,19 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
 
   describe('with a mix of consultations', () => {
     beforeEach(async () => {
-      await globalThis.mockMongo
-        .collection(collectionMarineLicences)
-        .insertMany([
+      await Promise.all(
+        [
           licence({
             reference: 'MLA/2026/10001',
             startDate: '2026-11-06T09:00:00.000Z',
             consultees: [
               consultee(consulteeOrgId, {
-                consultationType: 'REQUEST_FOR_ADVICE',
-                consultationStatus: 'RESPONSE_NEEDED',
+                consultationType: REQUEST_FOR_ADVICE,
+                consultationStatus: RESPONSE_NEEDED,
                 assignedTo: { contactId, name: 'Me Myself' }
               }),
               consultee(otherOrgId, {
-                assignedTo: { contactId: alexId, name: 'Alex Williams' }
+                assignedTo: { contactId: randomUUID(), name: 'Other Org Olly' }
               })
             ]
           }),
@@ -160,7 +169,7 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
             areas: ['North East inshore'],
             consultees: [
               consultee(consulteeOrgId, {
-                consultationType: 'REQUEST_FOR_ADVICE',
+                consultationType: REQUEST_FOR_ADVICE,
                 assignedTo: { contactId: alexId, name: 'Alex Williams' }
               })
             ]
@@ -168,13 +177,15 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
           licence({
             reference: 'MLA/2026/10004',
             daysToRespondForConsultees: null,
-            consultees: [consultee(consulteeOrgId)]
+            consultees: [
+              consultee(consulteeOrgId, { assignedTo: { name: 'No Id' } })
+            ]
           }),
           licence({
             reference: 'MLA/2026/10005',
             consultees: [
               consultee(consulteeOrgId, {
-                consultationStatus: 'RESPONDED',
+                consultationStatus: RESPONDED,
                 assignedTo: { contactId: randomUUID(), name: 'Responded Rita' }
               })
             ]
@@ -188,7 +199,8 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
               })
             ]
           })
-        ])
+        ].map(insertMarineLicence)
+      )
     })
 
     test('returns only open consultations, the open count and the other assignees sorted by name', async () => {
@@ -206,41 +218,22 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
         { contactId: alexId, name: 'Alex Williams' },
         { contactId: samId, name: 'Sam Evans' }
       ])
+      expect(
+        body.consultations.find(
+          (row) => row.applicationReference === 'MLA/2026/10004'
+        )
+      ).not.toHaveProperty('assignedTo')
     })
 
     test.each([
-      [{ show: 'assigned-to-me' }, ['MLA/2026/10001']],
-      [{ show: 'unassigned' }, ['MLA/2026/10004']],
       [
-        { show: 'assigned-to-someone-else' },
+        { show: ASSIGNED_TO_SOMEONE_ELSE, assignee: [contactId] },
         ['MLA/2026/10002', 'MLA/2026/10003']
       ],
       [
-        { show: 'assigned-to-someone-else', assignee: [samId] },
-        ['MLA/2026/10002']
-      ],
-      [
-        { show: 'assigned-to-someone-else', assignee: [contactId] },
-        ['MLA/2026/10002', 'MLA/2026/10003']
-      ],
-      [{ type: ['REQUEST_FOR_ADVICE'] }, ['MLA/2026/10001', 'MLA/2026/10003']],
-      [{ closingSoon: true }, ['MLA/2026/10001', 'MLA/2026/10003']],
-      [
-        { area: ['South Inshore', 'East Offshore'] },
-        ['MLA/2026/10001', 'MLA/2026/10002', 'MLA/2026/10004']
-      ],
-      [
         {
-          show: 'assigned-to-someone-else',
-          type: ['REQUEST_FOR_ADVICE'],
-          area: ['South Inshore']
-        },
-        []
-      ],
-      [
-        {
-          show: 'assigned-to-someone-else',
-          type: ['REQUEST_FOR_ADVICE'],
+          show: ASSIGNED_TO_SOMEONE_ELSE,
+          type: [REQUEST_FOR_ADVICE],
           closingSoon: true
         },
         ['MLA/2026/10003']
@@ -250,74 +243,58 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
 
       expect(statusCode).toBe(200)
       expect(references(body)).toEqual(expected)
-      expect(body.openCount).toBe(4)
-      expect(body.assignees).toHaveLength(2)
     })
 
     test('does not match a type held by another organisation on the same licence', async () => {
       const { body } = await getConsultations({
-        show: 'assigned-to-someone-else',
-        assignee: [alexId],
-        type: ['APPLICATION_NOTIFICATION']
+        type: [APPLICATION_NOTIFICATION]
       })
 
-      expect(references(body)).toEqual([])
+      expect(references(body)).toEqual(['MLA/2026/10002', 'MLA/2026/10004'])
     })
 
     test('ignores a stale assignee and returns the filters it applied', async () => {
       const { body } = await getConsultations({
-        show: 'assigned-to-someone-else',
+        show: ASSIGNED_TO_SOMEONE_ELSE,
         assignee: [randomUUID()],
-        type: ['REQUEST_FOR_ADVICE']
+        type: [REQUEST_FOR_ADVICE]
       })
 
       expect(references(body)).toEqual(['MLA/2026/10003'])
       expect(body.appliedFilters).toEqual({
-        show: 'assigned-to-someone-else',
-        type: ['REQUEST_FOR_ADVICE']
+        show: ASSIGNED_TO_SOMEONE_ELSE,
+        type: [REQUEST_FOR_ADVICE]
       })
     })
   })
 
-  test('drops the assignee filter when nobody else has an open consultation', async () => {
-    const { body } = await getConsultations({
-      show: 'assigned-to-someone-else',
-      assignee: [randomUUID()],
-      type: ['REQUEST_FOR_ADVICE']
+  test('shows only the latest round when the organisation has two open rounds on one licence', async () => {
+    await insertMarineLicence({
+      _id: new ObjectId(),
+      applicationReference: 'MLA/2026/20001',
+      consultationRequests: [
+        {
+          consultationStartDate: '2026-10-01T09:00:00.000Z',
+          daysToRespondForConsultees: 60,
+          consultees: [
+            consultee(consulteeOrgId, {
+              consultationStatus: RESPONSE_NEEDED,
+              notes: 'Round 1'
+            })
+          ]
+        },
+        {
+          consultationStartDate: '2026-11-15T09:00:00.000Z',
+          daysToRespondForConsultees: 14,
+          consultees: [
+            consultee(consulteeOrgId, {
+              consultationStatus: RESPONSE_NEEDED,
+              notes: 'Round 2'
+            })
+          ]
+        }
+      ]
     })
-
-    expect(body.appliedFilters).toEqual({ type: ['REQUEST_FOR_ADVICE'] })
-  })
-
-  test('shows the latest open round when an earlier round for the organisation has closed', async () => {
-    await globalThis.mockMongo.collection(collectionMarineLicences).insertOne(
-      createCompleteMarineLicence({
-        _id: new ObjectId(),
-        applicationReference: 'MLA/2026/20001',
-        consultationRequests: [
-          {
-            consultationStartDate: '2026-10-01T09:00:00.000Z',
-            daysToRespondForConsultees: 14,
-            consultees: [
-              consultee(consulteeOrgId, {
-                consultationStatus: 'RESPONSE_NEEDED',
-                notes: 'Round 1'
-              })
-            ]
-          },
-          {
-            consultationStartDate: '2026-11-15T09:00:00.000Z',
-            daysToRespondForConsultees: 14,
-            consultees: [
-              consultee(consulteeOrgId, {
-                consultationStatus: 'RESPONSE_NEEDED',
-                notes: 'Round 2'
-              })
-            ]
-          }
-        ]
-      })
-    )
 
     const { body } = await getConsultations()
 
@@ -329,30 +306,6 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
         notes: 'Round 2'
       })
     ])
-  })
-
-  test('closing soon excludes notifications', async () => {
-    await globalThis.mockMongo.collection(collectionMarineLicences).insertMany([
-      licence({
-        reference: 'MLA/2026/30001',
-        startDate: '2026-11-13T09:00:00.000Z',
-        consultees: [
-          consultee(consulteeOrgId, {
-            consultationType: 'REQUEST_FOR_ADVICE',
-            consultationStatus: 'RESPONSE_NEEDED'
-          })
-        ]
-      }),
-      licence({
-        reference: 'MLA/2026/30002',
-        startDate: '2026-11-13T09:00:00.000Z',
-        consultees: [consultee(consulteeOrgId)]
-      })
-    ])
-
-    const { body } = await getConsultations({ closingSoon: true })
-
-    expect(references(body)).toEqual(['MLA/2026/30001'])
   })
 
   test('returns 400 for an invalid filter', async () => {

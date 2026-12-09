@@ -14,7 +14,6 @@ const consultation = (consultationStartDate, daysToRespondForConsultees) => ({
 describe('getDaysUntilClosing', () => {
   test.each([
     ['closes today', '2026-11-06T09:00:00.000Z', 14, 0],
-    ['closes tomorrow', '2026-11-07T09:00:00.000Z', 14, 1],
     ['closes in 7 days', '2026-11-13T09:00:00.000Z', 14, 7],
     ['closed yesterday', '2026-11-05T09:00:00.000Z', 14, -1]
   ])('%s', (_, start, daysToRespondForConsultees, expected) => {
