@@ -68,7 +68,7 @@ export const sendConsultationRequestEmail = async ({
   const account = await getConsulteeAccount(consulteeId)
 
   if (!account) {
-    return
+    return false
   }
 
   const { name, emailaddress1: userEmail } = account
@@ -77,7 +77,7 @@ export const sendConsultationRequestEmail = async ({
     logger.warn(
       `Skipping consultation request email for ${applicationReference}: no email address on Dynamics account ${consulteeId}`
     )
-    return
+    return false
   }
 
   const result = await sendEmail({
@@ -102,4 +102,12 @@ export const sendConsultationRequestEmail = async ({
     applicationReferenceNumber: applicationReference,
     ...result
   })
+
+  if (result.status !== 'success') {
+    throw new Error(
+      `Notify failed to send consultation request email to consultee ${consulteeId}`
+    )
+  }
+
+  return true
 }

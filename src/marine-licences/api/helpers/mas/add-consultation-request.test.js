@@ -18,10 +18,22 @@ describe('addConsultationRequest', async () => {
     vi.clearAllMocks()
   })
 
+  const body = JSON.parse(mockMasConsultationRequestSqsMessage.Body)
   const mockLicenceId = '507f1f77bcf86cd799439011'
-  const mockFindOneAndUpdate = vi.fn().mockResolvedValue({ _id: mockLicenceId })
+  const buildMockLicence = (overrides = {}) => ({
+    _id: mockLicenceId,
+    consultationRequests: [
+      {
+        consultationStartDate: body.consultationStartDate,
+        consultees: body.consultees
+      }
+    ],
+    ...overrides
+  })
+  const mockFindOneAndUpdate = vi.fn().mockResolvedValue(buildMockLicence())
   const mockCollection = {
-    findOneAndUpdate: mockFindOneAndUpdate
+    findOneAndUpdate: mockFindOneAndUpdate,
+    findOne: vi.fn().mockResolvedValue(null)
   }
 
   const mockDb = {
@@ -32,8 +44,6 @@ describe('addConsultationRequest', async () => {
     db: mockDb,
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
   })
-
-  const body = JSON.parse(mockMasConsultationRequestSqsMessage.Body)
 
   const storedRequest = () =>
     mockFindOneAndUpdate.mock.calls[0][1].$push.consultationRequests
@@ -64,7 +74,9 @@ describe('addConsultationRequest', async () => {
     expect(mockFindOneAndUpdate).toHaveBeenCalledWith(
       {
         applicationReference: body.applicationReference,
-        consultationRequests: { $ne: expectedConsultationRequest }
+        'consultationRequests.consultationStartDate': {
+          $ne: body.consultationStartDate
+        }
       },
       {
         $push: { consultationRequests: expectedConsultationRequest },
@@ -98,11 +110,9 @@ describe('addConsultationRequest', async () => {
   it('should send a consultation request email to each consultee', async () => {
     const server = buildServer()
     const marinePlanAreas = ['North East Inshore']
-    mockFindOneAndUpdate.mockResolvedValueOnce({
-      _id: mockLicenceId,
-      projectName: 'Test project',
-      marinePlanAreas
-    })
+    mockFindOneAndUpdate.mockResolvedValueOnce(
+      buildMockLicence({ projectName: 'Test project', marinePlanAreas })
+    )
     const [consultee] = mockMasConsultationRequestMessageBody.consultees
 
     await addConsultationRequest(server.db, server.logger, {
@@ -193,15 +203,16 @@ describe('addConsultationRequest', async () => {
           reference: mockMasConsultationRequestMessageBody.applicationReference
         }
       },
-      `No marine licence found for applicationReference ${body.applicationReference}, or this consultation request was already added`
+      `No marine licence found for applicationReference ${body.applicationReference}`
     )
     expect(sendConsultationRequestEmail).not.toHaveBeenCalled()
   })
 
-  it('should log and not rethrow when a consultee email fails', async () => {
+  it('should log and rethrow so the queue retries when a consultee email fails', async () => {
     const server = buildServer()
-    const emailError = new Error('Dynamics is down')
-    vi.mocked(sendConsultationRequestEmail).mockRejectedValueOnce(emailError)
+    vi.mocked(sendConsultationRequestEmail).mockRejectedValueOnce(
+      new Error('Dynamics is down')
+    )
     const [consultee] = mockMasConsultationRequestMessageBody.consultees
 
     await expect(
@@ -209,7 +220,9 @@ describe('addConsultationRequest', async () => {
         body,
         id: mockMasConsultationRequestSqsMessage.MessageId
       })
-    ).resolves.toEqual({ _id: mockLicenceId })
+    ).rejects.toThrow(
+      `Failed to send 1 of 1 consultation request emails for applicationReference ${body.applicationReference}; the queue will retry`
+    )
 
     expect(server.logger.error).toHaveBeenCalledWith(
       expect.objectContaining({ error: expect.anything() }),

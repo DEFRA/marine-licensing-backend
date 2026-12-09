@@ -24,6 +24,10 @@ describe('addConsultationRequest - integration tests', () => {
       id: mockMasConsultationRequestSqsMessage.MessageId
     })
 
+  beforeEach(() => {
+    vi.mocked(sendConsultationRequestEmail).mockResolvedValue(true)
+  })
+
   it('a redelivered message adds the request and emails consultees only once', async () => {
     const { _id } = await insertMarineLicence({
       applicationReference: mockMasApplicationReference
@@ -37,5 +41,27 @@ describe('addConsultationRequest - integration tests', () => {
     expect(sendConsultationRequestEmail).toHaveBeenCalledTimes(
       body.consultees.length
     )
+  })
+
+  it('a redelivery after a failed email retries', async () => {
+    const { _id } = await insertMarineLicence({
+      applicationReference: mockMasApplicationReference
+    })
+    vi.mocked(sendConsultationRequestEmail).mockRejectedValueOnce(
+      new Error('Dynamics is down')
+    )
+
+    await expect(add()).rejects.toThrow()
+    const afterFailure = await findMarineLicence(_id)
+    expect(
+      afterFailure.consultationRequests[0].consultees[0]
+    ).not.toHaveProperty('emailSent')
+
+    await add()
+
+    const { consultationRequests } = await findMarineLicence(_id)
+    expect(consultationRequests).toHaveLength(1)
+    expect(consultationRequests[0].consultees[0].emailSent).toBe(true)
+    expect(sendConsultationRequestEmail).toHaveBeenCalledTimes(2)
   })
 })

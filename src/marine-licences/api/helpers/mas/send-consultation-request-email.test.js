@@ -130,10 +130,10 @@ describe('sendConsultationRequestEmail', () => {
     }
   )
 
-  it('records the send result in the email queue', async () => {
+  it('records the send result in the email queue and returns true', async () => {
     setupMocks()
 
-    await send()
+    await expect(send()).resolves.toBe(true)
 
     expect(mockDb.collection).toHaveBeenCalledWith('email-queue')
     expect(mockInsertOne).toHaveBeenCalledWith({
@@ -201,5 +201,18 @@ describe('sendConsultationRequestEmail', () => {
 
     await expect(send()).rejects.toThrow('Dynamics is down')
     expect(sendEmail).not.toHaveBeenCalled()
+  })
+
+  it('records the failure in the email queue and throws when Notify fails', async () => {
+    setupMocks()
+    vi.mocked(sendEmail).mockResolvedValue({ status: 'error' })
+
+    await expect(send()).rejects.toThrow(
+      `Notify failed to send consultation request email to consultee ${mockMasConsulteeOrganisationId}`
+    )
+    expect(mockInsertOne).toHaveBeenCalledWith({
+      applicationReferenceNumber: mockMasApplicationReference,
+      status: 'error'
+    })
   })
 })
