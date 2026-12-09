@@ -60,10 +60,10 @@ describe('GET /marine-licence/consultations - integration tests', async () => {
         consultationRequests: [
           {
             consultationStartDate: '2026-03-01T00:00:00.000Z',
+            daysToRespondForConsultees: 14,
             consultees: [
               { ...consultee(consulteeOrgId), assignedTo: contactId }
-            ],
-            daysToRespondForConsultees: 14
+            ]
           }
         ]
       }),
@@ -92,9 +92,9 @@ describe('GET /marine-licence/consultations - integration tests', async () => {
         consultationType: 'APPLICATION_NOTIFICATION',
         consultationStatus: 'NO_RESPONSE_NEEDED',
         consultationStartDate: '2026-03-01T00:00:00.000Z',
+        daysToRespondForConsultees: 14,
         notes: `Notes for ${consulteeOrgId}`,
-        assignedTo: contactId,
-        daysToRespondForConsultees: 14
+        assignedTo: contactId
       },
       {
         id: olderForOrg.toString(),

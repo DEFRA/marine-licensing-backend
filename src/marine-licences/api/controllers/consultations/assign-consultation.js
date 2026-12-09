@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 import { collectionMarineLicences } from '../../../../shared/common/constants/db-collections.js'
 import { getConsulteeOrganisationIdFromAuthToken } from '../../../../shared/helpers/is-consultee-user.js'
 import { assignConsultationSchema } from '../../../models/consultation-request.js'
+import { RESPONDABLE_CONSULTATION_STATUSES } from '../../../constants/marine-licence.js'
 import { getAssignableContactIds } from './get-assignable-users.js'
 
 export const assignConsultationController = {
@@ -28,15 +29,19 @@ export const assignConsultationController = {
       }
 
       const marineLicences = db.collection(collectionMarineLicences)
+      const openForOrg = {
+        organisationId,
+        consultationStatus: { $in: RESPONDABLE_CONSULTATION_STATUSES }
+      }
       const filter = {
         _id: { $in: ids.map((id) => ObjectId.createFromHexString(id)) },
-        'consultationRequests.consultees.organisationId': organisationId
+        'consultationRequests.consultees': { $elemMatch: openForOrg }
       }
 
       const consultationCount = await marineLicences.countDocuments(filter)
       if (consultationCount !== ids.length) {
         throw Boom.notFound(
-          'Consultation not found in one or more Marine Licences'
+          'Open consultation not found in one or more Marine Licences'
         )
       }
 
@@ -49,7 +54,16 @@ export const assignConsultationController = {
             updatedBy
           }
         },
-        { arrayFilters: [{ 'thisOrg.organisationId': organisationId }] }
+        {
+          arrayFilters: [
+            {
+              'thisOrg.organisationId': organisationId,
+              'thisOrg.consultationStatus': {
+                $in: RESPONDABLE_CONSULTATION_STATUSES
+              }
+            }
+          ]
+        }
       )
 
       return h.response({ message: 'success' }).code(StatusCodes.OK)
