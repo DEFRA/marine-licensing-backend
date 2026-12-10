@@ -39,7 +39,6 @@ export const getOrganisationContactIds = async (db, organisationId) => {
   ]
 }
 
-// Unwound, not distinct: distinct would also return other orgs' assignees on the same licence
 export const getConsultationAssigneeContactIds = async (db, organisationId) => {
   const consulteeKey = 'consultationRequests.consultees'
   const assignees = await db
