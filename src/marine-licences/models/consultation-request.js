@@ -21,7 +21,7 @@ export const updateConsultationRequestSchema = joi
   .append(marineLicenceId)
 
 export const assignConsultationSchema = joi.object({
-  user: joi.string().uuid().required().messages({
+  user: joi.string().uuid().allow(null).required().messages({
     'string.empty': 'CONSULTATION_USER_REQUIRED',
     'string.base': 'CONSULTATION_USER_REQUIRED',
     'string.guid': 'CONSULTATION_USER_INVALID',

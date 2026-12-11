@@ -24,7 +24,7 @@ export const assignConsultationController = {
       const { ids, user, updatedAt, updatedBy } = payload
       const organisationId = getConsulteeOrganisationIdFromAuthToken(auth)
 
-      if (!getAssignableContactIds(auth).includes(user)) {
+      if (user !== null && !getAssignableContactIds(auth).includes(user)) {
         throw Boom.forbidden('Not authorised to assign consultation to user')
       }
 
