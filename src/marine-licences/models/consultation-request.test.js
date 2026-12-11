@@ -17,6 +17,14 @@ describe('assignConsultationSchema', () => {
     expect(error).toBeUndefined()
   })
 
+  test('should pass with a null user to unassign', () => {
+    const { error } = assignConsultationSchema.validate({
+      ...validPayload,
+      user: null
+    })
+    expect(error).toBeUndefined()
+  })
+
   test.each([
     ['missing', undefined, 'CONSULTATION_USER_REQUIRED'],
     ['not a string', 123, 'CONSULTATION_USER_REQUIRED'],
