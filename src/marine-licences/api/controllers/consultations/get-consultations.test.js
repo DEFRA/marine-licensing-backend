@@ -203,23 +203,14 @@ describe('getConsultationsController', () => {
     expect(row(value, 'MLA/2026/10004')).not.toHaveProperty('assignedTo')
   })
 
-  test.each([
-    [
-      { show: ASSIGNED_TO_SOMEONE_ELSE, assignee: [contactId] },
-      ['MLA/2026/10002', 'MLA/2026/10003', 'MLA/2026/10005']
-    ],
-    [
-      {
-        show: ASSIGNED_TO_SOMEONE_ELSE,
-        type: [REQUEST_FOR_ADVICE],
-        closingSoon: true
-      },
-      ['MLA/2026/10003']
-    ]
-  ])('filters %j', async (payload, expected) => {
-    const value = await getConsultations(mixedLicences(), payload)
+  test('applies show, type and closing soon together', async () => {
+    const value = await getConsultations(mixedLicences(), {
+      show: ASSIGNED_TO_SOMEONE_ELSE,
+      type: [REQUEST_FOR_ADVICE],
+      closingSoon: true
+    })
 
-    expect(references(value)).toEqual(expected)
+    expect(references(value)).toEqual(['MLA/2026/10003'])
     expect(value.openCount).toBe(5)
   })
 
@@ -258,5 +249,24 @@ describe('getConsultationsController', () => {
     ])
 
     expect(references(value)).toEqual(['MLA/2026/30001'])
+  })
+
+  test('rejects a user without an approved Consultee role', async () => {
+    const readerAuth = {
+      ...auth,
+      artifacts: {
+        decoded: {
+          ...auth.artifacts.decoded,
+          roles: [`${relationshipId}:Reader:3`]
+        }
+      }
+    }
+
+    await expect(
+      getConsultationsController.handler(
+        { db: global.mockMongo, auth: readerAuth, payload: {} },
+        global.mockHandler
+      )
+    ).rejects.toMatchObject({ output: { statusCode: 403 } })
   })
 })

@@ -37,10 +37,7 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
     ...overrides
   })
 
-  const getConsultations = (
-    payload,
-    roles = [`${relationshipId}:Consultee:3`]
-  ) =>
+  const getConsultations = (payload) =>
     makePostRequest({
       server: getServer(),
       url: '/marine-licence/consultations',
@@ -49,7 +46,7 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
       relationships: [
         `${relationshipId}:${consulteeOrgId}:Consultee Org:0:Employee:0`
       ],
-      roles,
+      roles: [`${relationshipId}:Consultee:3`],
       currentRelationshipId: relationshipId
     })
 
@@ -112,13 +109,5 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
     const { statusCode } = await getConsultations({ show: 'everyone' })
 
     expect(statusCode).toBe(400)
-  })
-
-  test('returns 403 when the user does not have the Consultee role', async () => {
-    const { statusCode } = await getConsultations({}, [
-      `${relationshipId}:Reader:3`
-    ])
-
-    expect(statusCode).toBe(403)
   })
 })
