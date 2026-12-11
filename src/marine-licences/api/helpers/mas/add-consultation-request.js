@@ -14,12 +14,7 @@ const getConsultationStatus = (consultationType) =>
     ? MAS_CONSULTATION_STATUS.NO_RESPONSE_NEEDED
     : MAS_CONSULTATION_STATUS.RESPONSE_NEEDED
 
-const markEmailSent = (
-  db,
-  marineLicenceId,
-  consultationStartDate,
-  organisationId
-) =>
+const markEmailSent = (db, marineLicenceId, sourceMessageId, organisationId) =>
   db.collection(collectionMarineLicences).updateOne(
     { _id: marineLicenceId },
     {
@@ -29,13 +24,13 @@ const markEmailSent = (
     },
     {
       arrayFilters: [
-        { 'request.consultationStartDate': consultationStartDate },
+        { 'request.sourceMessageId': sourceMessageId },
         { 'consultee.organisationId': organisationId }
       ]
     }
   )
 
-const emailConsultees = async (db, logger, licence, body) => {
+const emailConsultees = async (db, logger, licence, body, sourceMessageId) => {
   const { _id: marineLicenceId, projectName, marinePlanAreas } = licence
   const {
     applicationReference,
@@ -44,7 +39,7 @@ const emailConsultees = async (db, logger, licence, body) => {
   } = body
 
   const { consultees = [] } = licence.consultationRequests.find(
-    (request) => request.consultationStartDate === consultationStartDate
+    (request) => request.sourceMessageId === sourceMessageId
   )
   const consulteesToEmail = consultees.filter(({ emailSent }) => !emailSent)
 
@@ -67,7 +62,7 @@ const emailConsultees = async (db, logger, licence, body) => {
           await markEmailSent(
             db,
             marineLicenceId,
-            consultationStartDate,
+            sourceMessageId,
             organisationId
           )
         }
@@ -152,6 +147,7 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
   const daysToRespondForConsultees = getDaysToRespondForConsultees(logger, body)
 
   const consultationRequest = {
+    sourceMessageId: id,
     consultationStartDate,
     ...(daysToRespondForConsultees && { daysToRespondForConsultees }),
     consultees: consultees?.map((consultee) => ({
@@ -167,13 +163,10 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
 
     const marineLicences = db.collection(collectionMarineLicences)
 
-    // matches if the licence doesn't already have a failed request
     result = await marineLicences.findOneAndUpdate(
       {
         applicationReference,
-        'consultationRequests.consultationStartDate': {
-          $ne: consultationStartDate
-        }
+        'consultationRequests.sourceMessageId': { $ne: id }
       },
       {
         $push: { consultationRequests: consultationRequest },
@@ -189,7 +182,7 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
     if (!result) {
       result = await marineLicences.findOne({
         applicationReference,
-        'consultationRequests.consultationStartDate': consultationStartDate
+        'consultationRequests.sourceMessageId': id
       })
     }
   } catch (error) {
@@ -214,7 +207,7 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
     return result
   }
 
-  await emailConsultees(db, logger, result, body)
+  await emailConsultees(db, logger, result, body, id)
 
   return result
 }

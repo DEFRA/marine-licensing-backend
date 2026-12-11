@@ -82,15 +82,27 @@ describe('sendConsultationRequestEmail', () => {
     await send()
 
     expect(getDynamicsAccessToken).toHaveBeenCalledWith({
-      type: 'contactDetails'
+      type: 'contactDetails',
+      timeoutMs: expect.any(Number)
     })
     expect(wreckGetSpy).toHaveBeenCalledWith(
       `https://dynamics.test/accounts(${mockMasConsulteeOrganisationId})?$select=name,emailaddress1`,
       expect.objectContaining({
         headers: expect.objectContaining({
           Authorization: `Bearer ${accessToken}`
-        })
+        }),
+        timeout: expect.any(Number)
       })
+    )
+  })
+
+  it('calculates the closing date from the London date during BST', async () => {
+    setupMocks()
+
+    await send({ consultationStartDate: '2026-06-22T23:30:00.000Z' })
+
+    expect(sendEmail.mock.calls[0][0].personalisation.closingDate).toBe(
+      '14 July 2026'
     )
   })
 

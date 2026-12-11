@@ -18,11 +18,11 @@ describe('addConsultationRequest - integration tests', () => {
   const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
   const body = JSON.parse(mockMasConsultationRequestSqsMessage.Body)
 
-  const add = () =>
-    addConsultationRequest(global.mockMongo, logger, {
-      body,
-      id: mockMasConsultationRequestSqsMessage.MessageId
-    })
+  const add = (
+    messageBody = body,
+    id = mockMasConsultationRequestSqsMessage.MessageId
+  ) =>
+    addConsultationRequest(global.mockMongo, logger, { body: messageBody, id })
 
   beforeEach(() => {
     vi.mocked(sendConsultationRequestEmail).mockResolvedValue(true)
@@ -63,5 +63,36 @@ describe('addConsultationRequest - integration tests', () => {
     expect(consultationRequests).toHaveLength(1)
     expect(consultationRequests[0].consultees[0].emailSent).toBe(true)
     expect(sendConsultationRequestEmail).toHaveBeenCalledTimes(2)
+  })
+
+  it('a redelivery after a partial failure emails only the consultee that failed', async () => {
+    const failingOrganisationId = 'd2c3d4e5-f6a7-8901-bcde-f12345678901'
+    const twoConsulteeBody = {
+      ...body,
+      consultees: [
+        ...body.consultees,
+        { ...body.consultees[0], organisationId: failingOrganisationId }
+      ]
+    }
+    const { _id } = await insertMarineLicence({
+      applicationReference: mockMasApplicationReference
+    })
+    vi.mocked(sendConsultationRequestEmail)
+      .mockResolvedValueOnce(true)
+      .mockRejectedValueOnce(new Error('Notify is down'))
+    const emailSentFlags = async () =>
+      (await findMarineLicence(_id)).consultationRequests[0].consultees.map(
+        ({ emailSent }) => emailSent
+      )
+
+    await expect(add(twoConsulteeBody)).rejects.toThrow()
+    expect(await emailSentFlags()).toEqual([true, undefined])
+
+    await add(twoConsulteeBody)
+    expect(await emailSentFlags()).toEqual([true, true])
+    expect(sendConsultationRequestEmail).toHaveBeenCalledTimes(3)
+    expect(sendConsultationRequestEmail).toHaveBeenLastCalledWith(
+      expect.objectContaining({ consulteeId: failingOrganisationId })
+    )
   })
 })

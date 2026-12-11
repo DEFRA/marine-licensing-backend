@@ -24,6 +24,7 @@ describe('addConsultationRequest', async () => {
     _id: mockLicenceId,
     consultationRequests: [
       {
+        sourceMessageId: mockMasConsultationRequestSqsMessage.MessageId,
         consultationStartDate: body.consultationStartDate,
         consultees: body.consultees
       }
@@ -54,6 +55,7 @@ describe('addConsultationRequest', async () => {
     vi.spyOn(mockMongo, 'collection').mockImplementation(mockDb.collection)
     const server = buildServer()
     const expectedConsultationRequest = {
+      sourceMessageId: mockMasConsultationRequestSqsMessage.MessageId,
       consultationStartDate:
         mockMasConsultationRequestMessageBody.consultationStartDate,
       daysToRespondForConsultees: 21,
@@ -74,8 +76,8 @@ describe('addConsultationRequest', async () => {
     expect(mockFindOneAndUpdate).toHaveBeenCalledWith(
       {
         applicationReference: body.applicationReference,
-        'consultationRequests.consultationStartDate': {
-          $ne: body.consultationStartDate
+        'consultationRequests.sourceMessageId': {
+          $ne: mockMasConsultationRequestSqsMessage.MessageId
         }
       },
       {

@@ -7,13 +7,19 @@ import {
   dynamicsHeaders,
   isValidGuid
 } from '../../../../shared/common/helpers/dynamics/get-contact-details.js'
+import { londonToday } from '../../../../shared/common/helpers/london-today.js'
 import { MAS_CONSULTATION_APPLICATION_TYPES } from '../../../constants/marine-licence.js'
+
+const DYNAMICS_TIMEOUT_MS = 8_000
 
 const listFormat = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 
 const formatClosingDate = (consultationStartDate, duration) =>
   consultationStartDate && Number.isInteger(duration)
-    ? format(addDays(new Date(consultationStartDate), duration), 'd MMMM yyyy')
+    ? format(
+        addDays(londonToday(new Date(consultationStartDate)), duration),
+        'd MMMM yyyy'
+      )
     : ''
 
 const getConsulteeAccount = async (consulteeId) => {
@@ -26,13 +32,17 @@ const getConsulteeAccount = async (consulteeId) => {
     return null
   }
 
-  const accessToken = await getDynamicsAccessToken({ type: 'contactDetails' })
+  const accessToken = await getDynamicsAccessToken({
+    type: 'contactDetails',
+    timeoutMs: DYNAMICS_TIMEOUT_MS
+  })
 
   const dynamicsAccountsUrl = `${baseUrl}/accounts(${consulteeId})?$select=name,emailaddress1`
 
   const { payload } = await Wreck.get(dynamicsAccountsUrl, {
     headers: dynamicsHeaders(accessToken),
-    json: 'force'
+    json: 'force',
+    timeout: DYNAMICS_TIMEOUT_MS
   })
 
   return payload
