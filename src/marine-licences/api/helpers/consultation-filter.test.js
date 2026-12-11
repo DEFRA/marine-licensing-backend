@@ -6,7 +6,6 @@ import {
 import {
   applyAssigneeList,
   isOpenConsultation,
-  latestRoundPerLicence,
   matchesConsultationFilters
 } from './consultation-filter.js'
 
@@ -28,7 +27,7 @@ const consultation = (overrides = {}) => ({
   ...overrides
 })
 
-const assignedTo = (id) => ({ assignedTo: { contactId: id, name: id } })
+const assignedTo = (id) => ({ assignedTo: id })
 
 const matches = (row, filters) =>
   matchesConsultationFilters(row, filters, contactId, NOW)
@@ -59,20 +58,6 @@ describe('isOpenConsultation', () => {
         NOW
       )
     ).toBe(false)
-  })
-})
-
-describe('latestRoundPerLicence', () => {
-  test('keeps the round with the latest start date for each licence', () => {
-    const older = consultation({ consultationStartDate: '2026-11-01' })
-    const newer = consultation({ consultationStartDate: '2026-11-10' })
-    const otherLicence = consultation({ id: 'licence-2' })
-
-    expect(latestRoundPerLicence([newer, older, otherLicence])).toEqual([
-      newer,
-      otherLicence
-    ])
-    expect(latestRoundPerLicence([older, newer])).toEqual([newer])
   })
 })
 

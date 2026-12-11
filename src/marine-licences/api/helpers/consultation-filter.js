@@ -2,44 +2,25 @@ import {
   CONSULTATION_CLOSING_SOON_DAYS,
   CONSULTATION_FILTER_SHOW,
   MAS_CONSULTATION_APPLICATION_TYPES,
-  MAS_CONSULTATION_STATUS
+  RESPONDABLE_CONSULTATION_STATUSES
 } from '../../constants/marine-licence.js'
 import {
   closesWithinDays,
   isOpenByClosingDate
 } from './consultation-closing-date.js'
 
-const OPEN_STATUSES = [
-  MAS_CONSULTATION_STATUS.RESPONSE_NEEDED,
-  MAS_CONSULTATION_STATUS.NO_RESPONSE_NEEDED
-]
-
 export const openConsultationsQuery = (organisationId) => ({
   'consultationRequests.consultees': {
-    $elemMatch: { organisationId, consultationStatus: { $in: OPEN_STATUSES } }
+    $elemMatch: {
+      organisationId,
+      consultationStatus: { $in: RESPONDABLE_CONSULTATION_STATUSES }
+    }
   }
 })
 
 export const isOpenConsultation = (consultation, now) =>
-  OPEN_STATUSES.includes(consultation.consultationStatus) &&
+  RESPONDABLE_CONSULTATION_STATUSES.includes(consultation.consultationStatus) &&
   isOpenByClosingDate(consultation, now)
-
-export const latestRoundPerLicence = (consultations) => {
-  const byLicence = new Map()
-
-  for (const consultation of consultations) {
-    const current = byLicence.get(consultation.id)
-    if (
-      !current ||
-      (consultation.consultationStartDate ?? '') >
-        (current.consultationStartDate ?? '')
-    ) {
-      byLicence.set(consultation.id, consultation)
-    }
-  }
-
-  return [...byLicence.values()]
-}
 
 const matchesShow = ({ show, assignee }, assignedToId, contactId) => {
   switch (show) {
@@ -81,7 +62,7 @@ export const matchesConsultationFilters = (
   contactId,
   now
 ) =>
-  matchesShow(filters, consultation.assignedTo?.contactId, contactId) &&
+  matchesShow(filters, consultation.assignedTo, contactId) &&
   matchesType(filters.type, consultation.consultationType) &&
   matchesArea(filters.area, consultation.marinePlanAreas) &&
   matchesClosingSoon(filters.closingSoon, consultation, now)

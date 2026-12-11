@@ -85,7 +85,7 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
       insertMarineLicence({ _id: new ObjectId() })
     ])
 
-    const { statusCode, body } = await getConsultations()
+    const { statusCode, body } = await getConsultations({})
 
     expect(statusCode).toBe(200)
     expect(body).toEqual({

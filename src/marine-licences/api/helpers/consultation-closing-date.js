@@ -12,7 +12,7 @@ const toLondonDayNumber = (date) =>
 
 export const getDaysUntilClosing = (
   { consultationStartDate, daysToRespondForConsultees },
-  now = new Date()
+  now
 ) => {
   if (
     !consultationStartDate ||
@@ -35,12 +35,12 @@ export const getDaysUntilClosing = (
   )
 }
 
-export const isOpenByClosingDate = (consultation, now = new Date()) => {
+export const isOpenByClosingDate = (consultation, now) => {
   const days = getDaysUntilClosing(consultation, now)
   return days === null || days >= 0
 }
 
-export const closesWithinDays = (consultation, maxDays, now = new Date()) => {
+export const closesWithinDays = (consultation, maxDays, now) => {
   const days = getDaysUntilClosing(consultation, now)
   return days !== null && days >= 0 && days <= maxDays
 }

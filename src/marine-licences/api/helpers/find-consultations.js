@@ -15,7 +15,7 @@ const toConsultation = (
   daysToRespondForConsultees,
   response,
   notes,
-  ...(assignedTo?.contactId && { assignedTo })
+  ...(assignedTo && { assignedTo })
 })
 
 export const findConsultations = async (db, organisationId, filter = {}) => {

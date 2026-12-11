@@ -12,8 +12,8 @@ describe('getConsultations schema', () => {
     expect(getConsultations.validate({}).error).toBeUndefined()
   })
 
-  test('accepts a null payload', () => {
-    expect(getConsultations.validate(null).error).toBeUndefined()
+  test('rejects a null payload', () => {
+    expect(getConsultations.validate(null).error).toBeDefined()
   })
 
   test('accepts every filter together and turns single values into arrays', () => {

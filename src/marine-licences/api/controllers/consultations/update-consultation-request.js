@@ -5,6 +5,7 @@ import { collectionMarineLicences } from '../../../../shared/common/constants/db
 import { getConsulteeOrganisationIdFromAuthToken } from '../../../../shared/helpers/is-consultee-user.js'
 import { updateConsultationRequestSchema } from '../../../models/consultation-request.js'
 import {
+  RESPONDABLE_CONSULTATION_STATUSES,
   MAS_CONSULTATION_STATUS,
   MARINE_LICENCE_DYNAMICS_EVENT_ACTION
 } from '../../../constants/marine-licence.js'
@@ -19,11 +20,6 @@ import {
   DYNAMICS_QUEUE_TYPES,
   DYNAMICS_REQUEST_ACTIONS
 } from '../../../../shared/common/constants/request-queue.js'
-
-const RESPONDABLE_STATUSES = [
-  MAS_CONSULTATION_STATUS.RESPONSE_NEEDED,
-  MAS_CONSULTATION_STATUS.NO_RESPONSE_NEEDED
-]
 
 const alreadyRespondedError = (id) =>
   Boom.conflict(
@@ -47,7 +43,7 @@ const updateConsultee = async (
       [consulteeToUpdate]: {
         $elemMatch: {
           organisationId,
-          consultationStatus: { $in: RESPONDABLE_STATUSES }
+          consultationStatus: { $in: RESPONDABLE_CONSULTATION_STATUSES }
         }
       }
     },
@@ -64,7 +60,9 @@ const updateConsultee = async (
       arrayFilters: [
         {
           'consultee.organisationId': organisationId,
-          'consultee.consultationStatus': { $in: RESPONDABLE_STATUSES }
+          'consultee.consultationStatus': {
+            $in: RESPONDABLE_CONSULTATION_STATUSES
+          }
         }
       ]
     }
@@ -153,7 +151,7 @@ export const updateConsultationRequestController = {
           isOrganisation
         )
 
-      if (!RESPONDABLE_STATUSES.includes(consultationStatus)) {
+      if (!RESPONDABLE_CONSULTATION_STATUSES.includes(consultationStatus)) {
         throw alreadyRespondedError(id)
       }
 

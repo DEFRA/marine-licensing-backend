@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 import { ObjectId } from 'mongodb'
 import { randomUUID } from 'node:crypto'
 import { getConsultationsController } from './get-consultations.js'
+import { batchGetContactNames } from '../../../../shared/common/helpers/dynamics/get-contact-details.js'
 import {
   CONSULTATION_FILTER_SHOW,
   MAS_CONSULTATION_APPLICATION_TYPES,
@@ -13,6 +14,13 @@ const { REQUEST_FOR_ADVICE, APPLICATION_NOTIFICATION } =
 const { RESPONSE_NEEDED, NO_RESPONSE_NEEDED } = MAS_CONSULTATION_STATUS
 const { ASSIGNED_TO_SOMEONE_ELSE } = CONSULTATION_FILTER_SHOW
 
+vi.mock(
+  '../../../../shared/common/helpers/dynamics/get-contact-details.js',
+  () => ({
+    batchGetContactNames: vi.fn()
+  })
+)
+
 const NOW = new Date('2026-11-20T10:00:00.000Z')
 
 describe('getConsultationsController', () => {
@@ -22,6 +30,13 @@ describe('getConsultationsController', () => {
   const otherOrgId = randomUUID()
   const samId = randomUUID()
   const alexId = randomUUID()
+  const unknownId = randomUUID()
+
+  const contactNames = {
+    [contactId]: 'Me Myself',
+    [samId]: 'Sam Evans',
+    [alexId]: 'alex Williams'
+  }
 
   const auth = {
     credentials: { contactId },
@@ -43,7 +58,7 @@ describe('getConsultationsController', () => {
     ...overrides
   })
 
-  const round = (consultees, overrides = {}) => ({
+  const consultationRequest = (consultees, overrides = {}) => ({
     consultationStartDate: '2026-11-10T09:00:00.000Z',
     daysToRespondForConsultees: 14,
     consultees,
@@ -61,55 +76,55 @@ describe('getConsultationsController', () => {
 
   const mixedLicences = () => [
     licence('MLA/2026/10001', [
-      round(
+      consultationRequest(
         [
           consultee(consulteeOrgId, {
             consultationType: REQUEST_FOR_ADVICE,
             consultationStatus: RESPONSE_NEEDED,
-            assignedTo: { contactId, name: 'Me Myself' }
+            assignedTo: contactId
           }),
           consultee(otherOrgId, {
-            assignedTo: { contactId: randomUUID(), name: 'Other Org Olly' }
+            assignedTo: randomUUID()
           })
         ],
         { consultationStartDate: '2026-11-06T09:00:00.000Z' }
       )
     ]),
     licence('MLA/2026/10002', [
-      round(
+      consultationRequest(
         [
           consultee(consulteeOrgId, {
-            assignedTo: { contactId: samId, name: 'Sam Evans' }
+            assignedTo: samId
           })
         ],
         { consultationStartDate: '2026-11-14T09:00:00.000Z' }
       )
     ]),
     licence('MLA/2026/10003', [
-      round([
+      consultationRequest([
         consultee(consulteeOrgId, {
           consultationType: REQUEST_FOR_ADVICE,
-          assignedTo: { contactId: alexId, name: 'alex Williams' }
+          assignedTo: alexId
         })
       ])
     ]),
     licence('MLA/2026/10004', [
-      round([consultee(consulteeOrgId, { assignedTo: { name: 'No Id' } })], {
+      consultationRequest([consultee(consulteeOrgId)], {
         daysToRespondForConsultees: null
       })
     ]),
     licence('MLA/2026/10005', [
-      round([
+      consultationRequest([
         consultee(consulteeOrgId, {
-          assignedTo: { contactId: alexId, name: 'alex Williams' }
+          assignedTo: alexId
         })
       ])
     ]),
     licence('MLA/2026/10006', [
-      round(
+      consultationRequest(
         [
           consultee(consulteeOrgId, {
-            assignedTo: { contactId: randomUUID(), name: 'Closed Colin' }
+            assignedTo: randomUUID()
           })
         ],
         { consultationStartDate: '2026-11-01T09:00:00.000Z' }
@@ -117,8 +132,15 @@ describe('getConsultationsController', () => {
     ])
   ]
 
-  const getConsultations = async (licences, payload) => {
+  const getConsultations = async (licences, payload = {}) => {
     const { mockMongo, mockHandler } = global
+    vi.mocked(batchGetContactNames).mockImplementation(async (contactIds) =>
+      Object.fromEntries(
+        contactIds
+          .filter((id) => contactNames[id])
+          .map((id) => [id, contactNames[id]])
+      )
+    )
     vi.spyOn(mockMongo, 'collection').mockImplementation(function () {
       return {
         find: vi.fn().mockReturnValue({
@@ -136,6 +158,9 @@ describe('getConsultationsController', () => {
     return mockHandler.response.mock.calls[0][0].value
   }
 
+  const row = (value, reference) =>
+    value.consultations.find((r) => r.applicationReference === reference)
+
   const references = (value) =>
     value.consultations.map((row) => row.applicationReference).sort()
 
@@ -151,7 +176,9 @@ describe('getConsultationsController', () => {
     const value = await getConsultations([
       ...mixedLicences(),
       licence('MLA/2026/10007', [
-        round([consultee(consulteeOrgId, { assignedTo: { contactId: 'x' } })])
+        consultationRequest([
+          consultee(consulteeOrgId, { assignedTo: unknownId })
+        ])
       ])
     ])
 
@@ -165,15 +192,15 @@ describe('getConsultationsController', () => {
     ])
     expect(value.openCount).toBe(6)
     expect(value.assignees).toEqual([
-      { contactId: 'x', name: '' },
+      { contactId: unknownId, name: '' },
       { contactId: alexId, name: 'alex Williams' },
       { contactId: samId, name: 'Sam Evans' }
     ])
-    expect(
-      value.consultations.find(
-        (row) => row.applicationReference === 'MLA/2026/10004'
-      )
-    ).not.toHaveProperty('assignedTo')
+    expect(row(value, 'MLA/2026/10001').assignedTo).toEqual({
+      contactId,
+      name: 'Me Myself'
+    })
+    expect(row(value, 'MLA/2026/10004')).not.toHaveProperty('assignedTo')
   })
 
   test.each([
@@ -222,33 +249,11 @@ describe('getConsultationsController', () => {
     })
   })
 
-  test('shows only the latest round when the organisation has two open rounds on one licence', async () => {
-    const value = await getConsultations([
-      licence('MLA/2026/20001', [
-        round([consultee(consulteeOrgId, { notes: 'Round 1' })], {
-          consultationStartDate: '2026-10-01T09:00:00.000Z',
-          daysToRespondForConsultees: 60
-        }),
-        round([consultee(consulteeOrgId, { notes: 'Round 2' })], {
-          consultationStartDate: '2026-11-15T09:00:00.000Z'
-        })
-      ])
-    ])
-
-    expect(value.openCount).toBe(1)
-    expect(value.consultations).toEqual([
-      expect.objectContaining({
-        consultationStartDate: '2026-11-15T09:00:00.000Z',
-        notes: 'Round 2'
-      })
-    ])
-  })
-
-  test('skips a round with no consultees', async () => {
+  test('skips a consultation request with no consultees', async () => {
     const value = await getConsultations([
       licence('MLA/2026/30001', [
-        round(undefined),
-        round([consultee(consulteeOrgId)])
+        consultationRequest(undefined),
+        consultationRequest([consultee(consulteeOrgId)])
       ])
     ])
 
