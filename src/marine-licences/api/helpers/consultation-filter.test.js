@@ -143,10 +143,7 @@ describe('matchesConsultationFilters', () => {
 })
 
 describe('applyAssigneeList', () => {
-  const assignees = [
-    { contactId: 'alex', name: 'Alex Williams' },
-    { contactId: 'sam', name: 'Sam Evans' }
-  ]
+  const assignees = ['alex', 'sam']
 
   test('drops assignee ids when show is not assigned-to-someone-else', () => {
     expect(

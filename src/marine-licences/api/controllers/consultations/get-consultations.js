@@ -1,7 +1,6 @@
 import { StatusCodes } from 'http-status-codes'
 import { getConsulteeOrganisationIdFromAuthToken } from '../../../../shared/helpers/is-consultee-user.js'
 import { getContactId } from '../../../../shared/helpers/get-contact-id.js'
-import { batchGetContactNames } from '../../../../shared/common/helpers/dynamics/get-contact-details.js'
 import { getConsultations } from '../../../models/get-consultations.js'
 import { findConsultations } from '../../helpers/find-consultations.js'
 import {
@@ -10,25 +9,6 @@ import {
   matchesConsultationFilters,
   openConsultationsQuery
 } from '../../helpers/consultation-filter.js'
-
-const collator = new Intl.Collator('en', { sensitivity: 'base' })
-
-const getAssignees = (assigneeIds, names, contactId) =>
-  assigneeIds
-    .filter((assigneeId) => assigneeId !== contactId)
-    .map((assigneeId) => ({ contactId: assigneeId, name: names[assigneeId] }))
-    .sort((a, b) => collator.compare(a.name, b.name))
-
-const withAssigneeName = (consultation, names) =>
-  consultation.assignedTo
-    ? {
-        ...consultation,
-        assignedTo: {
-          contactId: consultation.assignedTo,
-          name: names[consultation.assignedTo]
-        }
-      }
-    : consultation
 
 export const getConsultationsController = {
   options: {
@@ -53,22 +33,14 @@ export const getConsultationsController = {
       )
     ).filter((consultation) => isOpenConsultation(consultation, now))
 
-    const assigneeIds = [
+    const assignees = [
       ...new Set(open.map(({ assignedTo }) => assignedTo).filter(Boolean))
-    ]
-    const found = await batchGetContactNames(assigneeIds)
-    const names = Object.fromEntries(
-      assigneeIds.map((assigneeId) => [assigneeId, found[assigneeId] ?? ''])
-    )
-
-    const assignees = getAssignees(assigneeIds, names, contactId)
+    ].filter((assigneeId) => assigneeId !== contactId)
     const appliedFilters = applyAssigneeList(filters, assignees)
 
-    const consultations = open
-      .filter((consultation) =>
-        matchesConsultationFilters(consultation, appliedFilters, contactId, now)
-      )
-      .map((consultation) => withAssigneeName(consultation, names))
+    const consultations = open.filter((consultation) =>
+      matchesConsultationFilters(consultation, appliedFilters, contactId, now)
+    )
 
     return h
       .response({

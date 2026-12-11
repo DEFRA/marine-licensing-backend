@@ -78,8 +78,7 @@ export const applyAssigneeList = (filters, assignees) => {
     return rest
   }
 
-  const knownIds = new Set(assignees.map(({ contactId }) => contactId))
-  const knownAssignees = (assignee ?? []).filter((id) => knownIds.has(id))
+  const knownAssignees = (assignee ?? []).filter((id) => assignees.includes(id))
 
   return {
     ...rest,

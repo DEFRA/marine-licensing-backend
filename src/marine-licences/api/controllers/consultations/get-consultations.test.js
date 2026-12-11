@@ -2,7 +2,6 @@ import { vi } from 'vitest'
 import { ObjectId } from 'mongodb'
 import { randomUUID } from 'node:crypto'
 import { getConsultationsController } from './get-consultations.js'
-import { batchGetContactNames } from '../../../../shared/common/helpers/dynamics/get-contact-details.js'
 import {
   CONSULTATION_FILTER_SHOW,
   MAS_CONSULTATION_APPLICATION_TYPES,
@@ -14,13 +13,6 @@ const { REQUEST_FOR_ADVICE, APPLICATION_NOTIFICATION } =
 const { RESPONSE_NEEDED, NO_RESPONSE_NEEDED } = MAS_CONSULTATION_STATUS
 const { ASSIGNED_TO_SOMEONE_ELSE } = CONSULTATION_FILTER_SHOW
 
-vi.mock(
-  '../../../../shared/common/helpers/dynamics/get-contact-details.js',
-  () => ({
-    batchGetContactNames: vi.fn()
-  })
-)
-
 const NOW = new Date('2026-11-20T10:00:00.000Z')
 
 describe('getConsultationsController', () => {
@@ -30,13 +22,6 @@ describe('getConsultationsController', () => {
   const otherOrgId = randomUUID()
   const samId = randomUUID()
   const alexId = randomUUID()
-  const unknownId = randomUUID()
-
-  const contactNames = {
-    [contactId]: 'Me Myself',
-    [samId]: 'Sam Evans',
-    [alexId]: 'alex Williams'
-  }
 
   const auth = {
     credentials: { contactId },
@@ -134,13 +119,6 @@ describe('getConsultationsController', () => {
 
   const getConsultations = async (licences, payload = {}) => {
     const { mockMongo, mockHandler } = global
-    vi.mocked(batchGetContactNames).mockImplementation(async (contactIds) =>
-      Object.fromEntries(
-        contactIds
-          .filter((id) => contactNames[id])
-          .map((id) => [id, contactNames[id]])
-      )
-    )
     vi.spyOn(mockMongo, 'collection').mockImplementation(function () {
       return {
         find: vi.fn().mockReturnValue({
@@ -172,34 +150,19 @@ describe('getConsultationsController', () => {
     vi.useRealTimers()
   })
 
-  test('returns only open consultations, the open count and the other assignees once each, sorted by name', async () => {
-    const value = await getConsultations([
-      ...mixedLicences(),
-      licence('MLA/2026/10007', [
-        consultationRequest([
-          consultee(consulteeOrgId, { assignedTo: unknownId })
-        ])
-      ])
-    ])
+  test('returns only open consultations, the open count and the other assignees once each', async () => {
+    const value = await getConsultations(mixedLicences())
 
     expect(references(value)).toEqual([
       'MLA/2026/10001',
       'MLA/2026/10002',
       'MLA/2026/10003',
       'MLA/2026/10004',
-      'MLA/2026/10005',
-      'MLA/2026/10007'
+      'MLA/2026/10005'
     ])
-    expect(value.openCount).toBe(6)
-    expect(value.assignees).toEqual([
-      { contactId: unknownId, name: '' },
-      { contactId: alexId, name: 'alex Williams' },
-      { contactId: samId, name: 'Sam Evans' }
-    ])
-    expect(row(value, 'MLA/2026/10001').assignedTo).toEqual({
-      contactId,
-      name: 'Me Myself'
-    })
+    expect(value.openCount).toBe(5)
+    expect(value.assignees).toEqual([samId, alexId])
+    expect(row(value, 'MLA/2026/10001').assignedTo).toBe(contactId)
     expect(row(value, 'MLA/2026/10004')).not.toHaveProperty('assignedTo')
   })
 
