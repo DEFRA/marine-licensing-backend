@@ -7,7 +7,7 @@ import { config } from '../../../../config.js'
 const logger = createLogger()
 const logSystem = 'Dynamics:ContactDetails'
 
-const isValidGuid = (guid) => {
+export const isValidGuid = (guid) => {
   const guidRegex =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
   return guidRegex.test(guid)

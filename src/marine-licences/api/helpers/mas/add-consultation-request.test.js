@@ -3,7 +3,13 @@ import {
   mockMasConsultationRequestMessageBody,
   mockMasConsultationRequestSqsMessage
 } from './test-fixtures.js'
+import { MAS_CONSULTATION_STATUS } from '../../../constants/marine-licence.js'
 import { addConsultationRequest } from './add-consultation-request.js'
+import { sendConsultationRequestEmail } from './send-consultation-request-email.js'
+
+vi.mock('./send-consultation-request-email.js', () => ({
+  sendConsultationRequestEmail: vi.fn()
+}))
 import { MAS_EVENT_ACTION } from '../../../constants/marine-licence.js'
 
 describe('addConsultationRequest', async () => {
@@ -12,10 +18,23 @@ describe('addConsultationRequest', async () => {
     vi.clearAllMocks()
   })
 
+  const body = JSON.parse(mockMasConsultationRequestSqsMessage.Body)
   const mockLicenceId = '507f1f77bcf86cd799439011'
-  const mockFindOneAndUpdate = vi.fn().mockResolvedValue({ _id: mockLicenceId })
+  const buildMockLicence = (overrides = {}) => ({
+    _id: mockLicenceId,
+    consultationRequests: [
+      {
+        sourceMessageId: mockMasConsultationRequestSqsMessage.MessageId,
+        consultationStartDate: body.consultationStartDate,
+        consultees: body.consultees
+      }
+    ],
+    ...overrides
+  })
+  const mockFindOneAndUpdate = vi.fn().mockResolvedValue(buildMockLicence())
   const mockCollection = {
-    findOneAndUpdate: mockFindOneAndUpdate
+    findOneAndUpdate: mockFindOneAndUpdate,
+    findOne: vi.fn().mockResolvedValue(null)
   }
 
   const mockDb = {
@@ -27,16 +46,26 @@ describe('addConsultationRequest', async () => {
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
   })
 
-  const body = JSON.parse(mockMasConsultationRequestSqsMessage.Body)
-
   const storedRequest = () =>
-    mockFindOneAndUpdate.mock.calls[0][1].$addToSet.consultationRequests
+    mockFindOneAndUpdate.mock.calls[0][1].$push.consultationRequests
 
   it('should update marine licence with new consultee request', async () => {
     const { mockMongo } = global
 
     vi.spyOn(mockMongo, 'collection').mockImplementation(mockDb.collection)
     const server = buildServer()
+    const expectedConsultationRequest = {
+      sourceMessageId: mockMasConsultationRequestSqsMessage.MessageId,
+      consultationStartDate:
+        mockMasConsultationRequestMessageBody.consultationStartDate,
+      daysToRespondForConsultees: 21,
+      consultees: [
+        {
+          ...mockMasConsultationRequestMessageBody.consultees[0],
+          consultationStatus: MAS_CONSULTATION_STATUS.NO_RESPONSE_NEEDED
+        }
+      ]
+    }
 
     await addConsultationRequest(server.db, server.logger, {
       body,
@@ -46,22 +75,13 @@ describe('addConsultationRequest', async () => {
     expect(mockDb.collection).toHaveBeenCalledWith('marine-licences')
     expect(mockFindOneAndUpdate).toHaveBeenCalledWith(
       {
-        applicationReference: body.applicationReference
+        applicationReference: body.applicationReference,
+        'consultationRequests.sourceMessageId': {
+          $ne: mockMasConsultationRequestSqsMessage.MessageId
+        }
       },
       {
-        $addToSet: {
-          consultationRequests: {
-            consultationStartDate:
-              mockMasConsultationRequestMessageBody.consultationStartDate,
-            daysToRespondForConsultees: 21,
-            consultees: [
-              {
-                ...mockMasConsultationRequestMessageBody.consultees[0],
-                consultationStatus: 'NO_RESPONSE_NEEDED'
-              }
-            ]
-          }
-        },
+        $push: { consultationRequests: expectedConsultationRequest },
         $set: {
           updatedAt: new Date(),
           updatedBy: mockMasConsultationRequestSqsMessage.MessageId
@@ -87,6 +107,34 @@ describe('addConsultationRequest', async () => {
     expect(storedRequest().consultees).toEqual([
       { ...consultee, consultationStatus: 'RESPONSE_NEEDED' }
     ])
+  })
+
+  it('should send a consultation request email to each consultee', async () => {
+    const server = buildServer()
+    const marinePlanAreas = ['North East Inshore']
+    mockFindOneAndUpdate.mockResolvedValueOnce(
+      buildMockLicence({ projectName: 'Test project', marinePlanAreas })
+    )
+    const [consultee] = mockMasConsultationRequestMessageBody.consultees
+
+    await addConsultationRequest(server.db, server.logger, {
+      body,
+      id: mockMasConsultationRequestSqsMessage.MessageId
+    })
+
+    expect(sendConsultationRequestEmail).toHaveBeenCalledTimes(1)
+    expect(sendConsultationRequestEmail).toHaveBeenCalledWith({
+      db: server.db,
+      logger: server.logger,
+      consultationType: consultee.consultationType,
+      consulteeId: consultee.organisationId,
+      marineLicenceId: mockLicenceId,
+      applicationReference: body.applicationReference,
+      projectName: 'Test project',
+      marinePlanAreas,
+      consultationStartDate: body.consultationStartDate,
+      daysToRespondForConsultees: body.daysToRespondForConsultees
+    })
   })
 
   it('should store an unexpected whole number of days and log a warning', async () => {
@@ -158,6 +206,29 @@ describe('addConsultationRequest', async () => {
         }
       },
       `No marine licence found for applicationReference ${body.applicationReference}`
+    )
+    expect(sendConsultationRequestEmail).not.toHaveBeenCalled()
+  })
+
+  it('should log and rethrow so the queue retries when a consultee email fails', async () => {
+    const server = buildServer()
+    vi.mocked(sendConsultationRequestEmail).mockRejectedValueOnce(
+      new Error('Dynamics is down')
+    )
+    const [consultee] = mockMasConsultationRequestMessageBody.consultees
+
+    await expect(
+      addConsultationRequest(server.db, server.logger, {
+        body,
+        id: mockMasConsultationRequestSqsMessage.MessageId
+      })
+    ).rejects.toThrow(
+      `Failed to send 1 of 1 consultation request emails for applicationReference ${body.applicationReference}; the queue will retry`
+    )
+
+    expect(server.logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ error: expect.anything() }),
+      `Failed to send consultation request email to consultee ${consultee.organisationId} for applicationReference ${body.applicationReference}`
     )
   })
 
