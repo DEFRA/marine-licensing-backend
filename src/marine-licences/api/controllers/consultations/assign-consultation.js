@@ -49,13 +49,16 @@ export const assignConsultationController = {
         filter,
         {
           $set: {
-            'consultationRequests.$[].consultees.$[thisOrg].assignedTo': user,
+            'consultationRequests.$[req].consultees.$[thisOrg].assignedTo':
+              user,
             updatedAt,
             updatedBy
           }
         },
         {
           arrayFilters: [
+            // not `$[]`: it would fail on requests with null/missing consultees
+            { 'req.consultees': { $elemMatch: openForOrg } },
             {
               'thisOrg.organisationId': organisationId,
               'thisOrg.consultationStatus': {
