@@ -62,7 +62,10 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
           {
             consultationStartDate: '2026-11-10T00:00:00.000Z',
             daysToRespondForConsultees: 14,
-            consultees: [consultee(consulteeOrgId), consultee(otherOrgId)]
+            consultees: [
+              consultee(consulteeOrgId),
+              { ...consultee(otherOrgId), assignedTo: randomUUID() }
+            ]
           },
           {
             consultationStartDate: '2026-11-11T00:00:00.000Z',

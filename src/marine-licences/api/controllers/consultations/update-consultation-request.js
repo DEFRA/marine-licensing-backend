@@ -5,9 +5,9 @@ import { collectionMarineLicences } from '../../../../shared/common/constants/db
 import { getConsulteeOrganisationIdFromAuthToken } from '../../../../shared/helpers/is-consultee-user.js'
 import { updateConsultationRequestSchema } from '../../../models/consultation-request.js'
 import {
-  RESPONDABLE_CONSULTATION_STATUSES,
   MAS_CONSULTATION_STATUS,
-  MARINE_LICENCE_DYNAMICS_EVENT_ACTION
+  MARINE_LICENCE_DYNAMICS_EVENT_ACTION,
+  RESPONDABLE_CONSULTATION_STATUSES
 } from '../../../constants/marine-licence.js'
 import { config } from '../../../../config.js'
 import { addToDynamicsQueue } from '../../../../shared/common/helpers/dynamics/index.js'
