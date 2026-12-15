@@ -1,14 +1,12 @@
 import { ObjectId } from 'mongodb'
 import Boom from '@hapi/boom'
-import {
-  batchGetContactNames,
-  getContactNameById
-} from '../../../shared/common/helpers/dynamics/get-contact-details.js'
+import { batchGetContactNames } from '../../../shared/common/helpers/dynamics/get-contact-details.js'
 import {
   MARINE_LICENCE_STATUS,
   MARINE_LICENCE_SUBMITTED_STATUSES
 } from '../../constants/marine-licence.js'
 import { notAuthorisedMessage } from '../../../shared/constants/errors.js'
+import { getWhoMarineLicenceIsFor } from '../helpers/get-who-marine-licence-is-for.js'
 import { hydrateMarinePlanPolicies } from '../helpers/marine-plan-policies/hydrate-marine-plan-policies.js'
 
 export class MarineLicenceService {
@@ -30,13 +28,6 @@ export class MarineLicenceService {
     return this.#findMarineLicenceByQuery({
       _id: ObjectId.createFromHexString(id)
     })
-  }
-
-  async #getWhoMarineLicenceIsFor(marineLicence) {
-    return (
-      marineLicence.organisation?.name ||
-      getContactNameById({ contactId: marineLicence.contactId })
-    )
   }
 
   async #addResolvedByNames(marineLicence) {
@@ -73,7 +64,7 @@ export class MarineLicenceService {
       currentUserId && marineLicence.status === MARINE_LICENCE_STATUS.DRAFT
     if (includeWhoMarineLicenceIsFor && !isOwnerViewingDraft) {
       marineLicence.whoMarineLicenceIsFor =
-        await this.#getWhoMarineLicenceIsFor(marineLicence)
+        await getWhoMarineLicenceIsFor(marineLicence)
     }
     await this.#addResolvedByNames(marineLicence)
     return marineLicence
@@ -85,7 +76,7 @@ export class MarineLicenceService {
       'consultationRequests.consultees.organisationId': organisationId
     })
     marineLicence.whoMarineLicenceIsFor =
-      await this.#getWhoMarineLicenceIsFor(marineLicence)
+      await getWhoMarineLicenceIsFor(marineLicence)
     return marineLicence
   }
 
@@ -94,7 +85,7 @@ export class MarineLicenceService {
       applicationReference
     })
     marineLicence.whoMarineLicenceIsFor =
-      await this.#getWhoMarineLicenceIsFor(marineLicence)
+      await getWhoMarineLicenceIsFor(marineLicence)
     return marineLicence
   }
 
@@ -112,7 +103,7 @@ export class MarineLicenceService {
     // The public must not learn that a withholding decision is pending.
     marineLicence.status = MARINE_LICENCE_STATUS.SUBMITTED
     marineLicence.whoMarineLicenceIsFor =
-      await this.#getWhoMarineLicenceIsFor(marineLicence)
+      await getWhoMarineLicenceIsFor(marineLicence)
     return marineLicence
   }
 }

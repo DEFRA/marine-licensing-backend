@@ -61,8 +61,45 @@ describe('GET /marine-licence/consultation/{id} - integration tests', async () =
       marinePlanAreas: [],
       consultationType: 'REQUEST_FOR_ADVICE',
       consultationStatus: 'RESPONSE_NEEDED',
-      consultationStartDate: '2026-03-01T00:00:00.000Z'
+      consultationStartDate: '2026-03-01T00:00:00.000Z',
+      projectBackground: 'Test project background',
+      whoMarineLicenceIsFor: null
     })
+  })
+
+  test('returns the organisation name and the redacted summary of works', async () => {
+    const marineLicenceId = new ObjectId()
+
+    await globalThis.mockMongo.collection(collectionMarineLicences).insertOne(
+      createCompleteMarineLicence({
+        _id: marineLicenceId,
+        organisation: { id: randomUUID(), name: 'Dart Estuary Moorings Ltd' },
+        projectBackground: 'Replace buoys at 12 High Street',
+        redactions: {
+          projectBackground: {
+            redactedText: 'Replace buoys at ***REDACTED***'
+          },
+          projectName: { redactedText: '***REDACTED***' }
+        },
+        consultationRequests: [
+          {
+            consultationStartDate: '2026-03-01T00:00:00.000Z',
+            consultees: [consultee(consulteeOrgId)]
+          }
+        ]
+      })
+    )
+
+    const { statusCode, body } = await getConsultation(
+      marineLicenceId.toString()
+    )
+
+    expect(statusCode).toBe(200)
+    expect(body.consultation).toMatchObject({
+      whoMarineLicenceIsFor: 'Dart Estuary Moorings Ltd',
+      projectBackground: 'Replace buoys at ***REDACTED***'
+    })
+    expect(body.consultation).not.toHaveProperty('redactions')
   })
 
   test('returns 404 when the organisation is not consulted on the licence', async () => {
