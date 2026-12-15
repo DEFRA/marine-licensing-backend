@@ -50,7 +50,7 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
       currentRelationshipId: relationshipId
     })
 
-  test('returns one row per licence with its matching consultation, days to respond and marine plan areas', async () => {
+  test('returns a row for each consultation request that includes the organisation, with days to respond and marine plan areas', async () => {
     const forOrg = new ObjectId()
 
     await Promise.all([
@@ -74,7 +74,6 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
         ]
       }),
       insertMarineLicence({
-        _id: new ObjectId(),
         consultationRequests: [
           {
             consultationStartDate: '2026-11-01T00:00:00.000Z',
@@ -82,7 +81,7 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
           }
         ]
       }),
-      insertMarineLicence({ _id: new ObjectId() })
+      insertMarineLicence()
     ])
 
     const { statusCode, body } = await getConsultations({})

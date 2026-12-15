@@ -1,7 +1,6 @@
 import {
   closesWithinDays,
-  getDaysUntilClosing,
-  isOpenByClosingDate
+  getDaysUntilClosing
 } from './consultation-closing-date.js'
 
 const NOW = new Date('2026-11-20T10:00:00.000Z')
@@ -63,26 +62,6 @@ describe('getDaysUntilClosing', () => {
     ]
   ])('returns null for %s', (_, row) => {
     expect(getDaysUntilClosing(row, NOW)).toBeNull()
-  })
-})
-
-describe('isOpenByClosingDate', () => {
-  test('is open when closing today', () => {
-    expect(
-      isOpenByClosingDate(consultation('2026-11-06T09:00:00.000Z', 14), NOW)
-    ).toBe(true)
-  })
-
-  test('is not open once the closing date has passed', () => {
-    expect(
-      isOpenByClosingDate(consultation('2026-11-05T09:00:00.000Z', 14), NOW)
-    ).toBe(false)
-  })
-
-  test('is open when the closing date is unknown', () => {
-    expect(
-      isOpenByClosingDate(consultation('2026-11-05T09:00:00.000Z'), NOW)
-    ).toBe(true)
   })
 })
 

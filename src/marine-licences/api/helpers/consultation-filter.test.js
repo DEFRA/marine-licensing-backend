@@ -59,6 +59,24 @@ describe('isOpenConsultation', () => {
       )
     ).toBe(false)
   })
+
+  test.each([
+    [MAS_CONSULTATION_STATUS.RESPONSE_NEEDED, true],
+    [MAS_CONSULTATION_STATUS.NO_RESPONSE_NEEDED, false]
+  ])(
+    'with no closing date and status %s, open is %s',
+    (consultationStatus, expected) => {
+      expect(
+        isOpenConsultation(
+          consultation({
+            consultationStatus,
+            daysToRespondForConsultees: undefined
+          }),
+          NOW
+        )
+      ).toBe(expected)
+    }
+  )
 })
 
 describe('matchesConsultationFilters', () => {

@@ -2,11 +2,12 @@ import {
   CONSULTATION_CLOSING_SOON_DAYS,
   CONSULTATION_FILTER_SHOW,
   MAS_CONSULTATION_APPLICATION_TYPES,
+  MAS_CONSULTATION_STATUS,
   RESPONDABLE_CONSULTATION_STATUSES
 } from '../../constants/marine-licence.js'
 import {
   closesWithinDays,
-  isOpenByClosingDate
+  getDaysUntilClosing
 } from './consultation-closing-date.js'
 
 export const openConsultationsQuery = (organisationId) => ({
@@ -18,9 +19,19 @@ export const openConsultationsQuery = (organisationId) => ({
   }
 })
 
-export const isOpenConsultation = (consultation, now) =>
-  RESPONDABLE_CONSULTATION_STATUSES.includes(consultation.consultationStatus) &&
-  isOpenByClosingDate(consultation, now)
+export const isOpenConsultation = (consultation, now) => {
+  const { consultationStatus } = consultation
+
+  if (!RESPONDABLE_CONSULTATION_STATUSES.includes(consultationStatus)) {
+    return false
+  }
+
+  const daysUntilClosing = getDaysUntilClosing(consultation, now)
+
+  return daysUntilClosing === null
+    ? consultationStatus === MAS_CONSULTATION_STATUS.RESPONSE_NEEDED
+    : daysUntilClosing >= 0
+}
 
 const matchesShow = ({ show, assignee }, assignedToId, contactId) => {
   switch (show) {

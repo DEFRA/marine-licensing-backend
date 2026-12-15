@@ -35,11 +35,6 @@ export const getDaysUntilClosing = (
   )
 }
 
-export const isOpenByClosingDate = (consultation, now) => {
-  const days = getDaysUntilClosing(consultation, now)
-  return days === null || days >= 0
-}
-
 export const closesWithinDays = (consultation, maxDays, now) => {
   const days = getDaysUntilClosing(consultation, now)
   return days !== null && days >= 0 && days <= maxDays

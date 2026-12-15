@@ -94,9 +94,15 @@ describe('getConsultationsController', () => {
       ])
     ]),
     licence('MLA/2026/10004', [
-      consultationRequest([consultee(consulteeOrgId)], {
-        daysToRespondForConsultees: null
-      })
+      consultationRequest(
+        [
+          consultee(consulteeOrgId, {
+            consultationType: REQUEST_FOR_ADVICE,
+            consultationStatus: RESPONSE_NEEDED
+          })
+        ],
+        { daysToRespondForConsultees: null }
+      )
     ]),
     licence('MLA/2026/10005', [
       consultationRequest([
@@ -114,6 +120,11 @@ describe('getConsultationsController', () => {
         ],
         { consultationStartDate: '2026-11-01T09:00:00.000Z' }
       )
+    ]),
+    licence('MLA/2026/10007', [
+      consultationRequest([consultee(consulteeOrgId)], {
+        daysToRespondForConsultees: null
+      })
     ])
   ]
 
@@ -182,11 +193,7 @@ describe('getConsultationsController', () => {
       type: [APPLICATION_NOTIFICATION]
     })
 
-    expect(references(value)).toEqual([
-      'MLA/2026/10002',
-      'MLA/2026/10004',
-      'MLA/2026/10005'
-    ])
+    expect(references(value)).toEqual(['MLA/2026/10002', 'MLA/2026/10005'])
   })
 
   test('ignores a stale assignee and returns the filters it applied', async () => {
