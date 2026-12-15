@@ -18,7 +18,6 @@ export const getConsultationsController = {
   },
   handler: async (request, h) => {
     const { db, auth } = request
-    // Pick explicitly: addAuditFields adds createdAt/createdBy to POST payloads after validation
     const { show, assignee, type, closingSoon, area } = request.payload
     const filters = { show, assignee, type, closingSoon, area }
     const organisationId = getConsulteeOrganisationIdFromAuthToken(auth)

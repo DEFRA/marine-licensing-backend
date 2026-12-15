@@ -1,14 +1,8 @@
+import { londonToday } from '../../../shared/common/helpers/london-today.js'
+
 const MS_PER_DAY = 86_400_000
 
-const londonDateFormat = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Europe/London',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit'
-})
-
-const toLondonDayNumber = (date) =>
-  Date.parse(`${londonDateFormat.format(date)}T00:00:00.000Z`) / MS_PER_DAY
+const toLondonDayNumber = (date) => londonToday(date).getTime() / MS_PER_DAY
 
 export const getDaysUntilClosing = (
   { consultationStartDate, daysToRespondForConsultees },
