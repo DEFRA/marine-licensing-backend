@@ -13,6 +13,20 @@ describe('activityDescription', () => {
     expect(error.message).toContain('ACTIVITY_DESCRIPTION_MAX_LENGTH')
   })
 
+  test('should pass when activityDescription is 2,000 characters', () => {
+    const { error } = schema.validate({
+      activityDescription: 't'.repeat(2000)
+    })
+    expect(error).toBeUndefined()
+  })
+
+  test('should fail when activityDescription is 2,001 characters', () => {
+    const { error } = schema.validate({
+      activityDescription: 't'.repeat(2001)
+    })
+    expect(error.message).toContain('ACTIVITY_DESCRIPTION_MAX_LENGTH')
+  })
+
   test('should fail when activityDescription is null', () => {
     const { error } = schema.validate({ activityDescription: null })
     expect(error.message).toContain('ACTIVITY_DESCRIPTION_REQUIRED')
