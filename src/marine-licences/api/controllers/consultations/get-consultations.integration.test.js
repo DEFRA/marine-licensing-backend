@@ -93,6 +93,7 @@ describe('GET /marine-licence/consultations - integration tests', async () => {
         consultationStatus: 'NO_RESPONSE_NEEDED',
         consultationStartDate: '2026-03-01T00:00:00.000Z',
         daysToRespondForConsultees: 14,
+        closingDate: '2026-03-15T00:00:00.000Z',
         notes: `Notes for ${consulteeOrgId}`,
         assignedTo: contactId
       },
@@ -104,6 +105,7 @@ describe('GET /marine-licence/consultations - integration tests', async () => {
         consultationType: 'APPLICATION_NOTIFICATION',
         consultationStatus: 'NO_RESPONSE_NEEDED',
         consultationStartDate: '2026-01-01T00:00:00.000Z',
+        closingDate: null,
         notes: `Notes for ${consulteeOrgId}`
       }
     ])

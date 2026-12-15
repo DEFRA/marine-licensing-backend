@@ -1,5 +1,6 @@
 import Boom from '@hapi/boom'
 import { collectionMarineLicences } from '../../../shared/common/constants/db-collections.js'
+import { getClosingDate } from './consultations.js'
 
 export const findConsultations = async (db, organisationId, filter = {}) => {
   const marineLicences = await db
@@ -55,6 +56,10 @@ export const findConsultations = async (db, organisationId, filter = {}) => {
         consultationStatus,
         consultationStartDate,
         daysToRespondForConsultees,
+        closingDate: getClosingDate(
+          consultationStartDate,
+          daysToRespondForConsultees
+        ),
         response,
         notes,
         assignedTo
