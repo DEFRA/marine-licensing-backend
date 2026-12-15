@@ -38,8 +38,13 @@ export const findConsultations = async (db, organisationId, filter = {}) => {
       if (!consultee) {
         throw Boom.badRequest('Consultee not found for this organisation')
       }
-      const { consultationType, consultationStatus, response, notes } =
-        consultee
+      const {
+        consultationType,
+        consultationStatus,
+        response,
+        notes,
+        assignedTo
+      } = consultee
 
       return {
         id: _id.toString(),
@@ -51,7 +56,8 @@ export const findConsultations = async (db, organisationId, filter = {}) => {
         consultationStartDate,
         daysToRespondForConsultees,
         response,
-        notes
+        notes,
+        assignedTo
       }
     }
   )
