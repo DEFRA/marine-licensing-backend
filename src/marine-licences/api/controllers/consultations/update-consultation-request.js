@@ -54,7 +54,8 @@ const updateConsultee = async (
           MAS_CONSULTATION_STATUS.RESPONDED,
         updatedAt,
         updatedBy
-      }
+      },
+      $unset: { [`${consulteeToUpdate}.$[consultee].assignedTo`]: '' }
     },
     {
       arrayFilters: [
