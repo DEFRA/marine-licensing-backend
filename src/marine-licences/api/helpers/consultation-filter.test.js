@@ -139,25 +139,6 @@ describe('matchesConsultationFilters', () => {
 
     expect(matches(row, { closingSoon: true })).toBe(expected)
   })
-
-  test('requires every filter to match', () => {
-    const row = consultation(assignedTo(contactId))
-
-    expect(
-      matches(row, {
-        show: ASSIGNED_TO_ME,
-        type: [REQUEST_FOR_ADVICE],
-        area: ['South Inshore']
-      })
-    ).toBe(true)
-    expect(
-      matches(row, {
-        show: ASSIGNED_TO_ME,
-        type: [REQUEST_FOR_ADVICE],
-        area: ['East Offshore']
-      })
-    ).toBe(false)
-  })
 })
 
 describe('applyAssigneeList', () => {

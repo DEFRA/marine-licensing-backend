@@ -19,7 +19,6 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
   const contactId = randomUUID()
   const relationshipId = randomUUID()
   const consulteeOrgId = randomUUID()
-  const otherOrgId = randomUUID()
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: NOW })
@@ -50,39 +49,21 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
       currentRelationshipId: relationshipId
     })
 
-  test('returns a row for each consultation request that includes the organisation, with days to respond and marine plan areas', async () => {
+  test('returns the open consultation with every projected field and no audit fields in the applied filters', async () => {
     const forOrg = new ObjectId()
 
-    await Promise.all([
-      insertMarineLicence({
-        _id: forOrg,
-        applicationReference: 'MLA/2026/00002',
-        marinePlanAreas: ['South inshore', 'South West inshore'],
-        consultationRequests: [
-          {
-            consultationStartDate: '2026-11-10T00:00:00.000Z',
-            daysToRespondForConsultees: 14,
-            consultees: [
-              consultee(consulteeOrgId),
-              { ...consultee(otherOrgId), assignedTo: randomUUID() }
-            ]
-          },
-          {
-            consultationStartDate: '2026-11-11T00:00:00.000Z',
-            consultees: [consultee(otherOrgId)]
-          }
-        ]
-      }),
-      insertMarineLicence({
-        consultationRequests: [
-          {
-            consultationStartDate: '2026-11-01T00:00:00.000Z',
-            consultees: [consultee(otherOrgId)]
-          }
-        ]
-      }),
-      insertMarineLicence()
-    ])
+    await insertMarineLicence({
+      _id: forOrg,
+      applicationReference: 'MLA/2026/00002',
+      marinePlanAreas: ['South inshore', 'South West inshore'],
+      consultationRequests: [
+        {
+          consultationStartDate: '2026-11-10T00:00:00.000Z',
+          daysToRespondForConsultees: 14,
+          consultees: [consultee(consulteeOrgId, { response: 'No objection' })]
+        }
+      ]
+    })
 
     const { statusCode, body } = await getConsultations({})
 
@@ -98,6 +79,7 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
           consultationStatus: NO_RESPONSE_NEEDED,
           consultationStartDate: '2026-11-10T00:00:00.000Z',
           daysToRespondForConsultees: 14,
+          response: 'No objection',
           notes: `Notes for ${consulteeOrgId}`
         }
       ],

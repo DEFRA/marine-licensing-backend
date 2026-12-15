@@ -177,17 +177,6 @@ describe('getConsultationsController', () => {
     expect(row(value, 'MLA/2026/10004')).not.toHaveProperty('assignedTo')
   })
 
-  test('applies show, type and closing soon together', async () => {
-    const value = await getConsultations(mixedLicences(), {
-      show: ASSIGNED_TO_SOMEONE_ELSE,
-      type: [REQUEST_FOR_ADVICE],
-      closingSoon: true
-    })
-
-    expect(references(value)).toEqual(['MLA/2026/10003'])
-    expect(value.openCount).toBe(5)
-  })
-
   test('does not match a type held by another organisation on the same licence', async () => {
     const value = await getConsultations(mixedLicences(), {
       type: [APPLICATION_NOTIFICATION]
@@ -200,25 +189,34 @@ describe('getConsultationsController', () => {
     const value = await getConsultations(mixedLicences(), {
       show: ASSIGNED_TO_SOMEONE_ELSE,
       assignee: [randomUUID()],
-      type: [REQUEST_FOR_ADVICE]
+      type: [REQUEST_FOR_ADVICE],
+      closingSoon: true
     })
 
     expect(references(value)).toEqual(['MLA/2026/10003'])
     expect(value.appliedFilters).toEqual({
       show: ASSIGNED_TO_SOMEONE_ELSE,
-      type: [REQUEST_FOR_ADVICE]
+      type: [REQUEST_FOR_ADVICE],
+      closingSoon: true
     })
   })
 
-  test('skips a consultation request with no consultees', async () => {
+  test('returns a row for each consultation request that includes the organisation', async () => {
     const value = await getConsultations([
       licence('MLA/2026/30001', [
         consultationRequest(undefined),
-        consultationRequest([consultee(consulteeOrgId)])
+        consultationRequest([consultee(otherOrgId)]),
+        consultationRequest([consultee(consulteeOrgId)]),
+        consultationRequest([consultee(consulteeOrgId)], {
+          consultationStartDate: '2026-11-12T09:00:00.000Z'
+        })
       ])
     ])
 
-    expect(references(value)).toEqual(['MLA/2026/30001'])
+    expect(value.consultations.map((row) => row.consultationStartDate)).toEqual(
+      ['2026-11-10T09:00:00.000Z', '2026-11-12T09:00:00.000Z']
+    )
+    expect(new Set(value.consultations.map((row) => row.id)).size).toBe(1)
   })
 
   test('rejects a user without an approved Consultee role', async () => {
