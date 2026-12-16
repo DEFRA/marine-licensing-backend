@@ -202,9 +202,7 @@ describe('swagger plugin', () => {
       expect(spec.paths['/health']).toBeUndefined()
       expect(spec.paths['/public/exemption/{id}']).toBeUndefined()
       expect(
-        spec.paths[
-          '/public/marine-licence/{applicationReference}'
-        ]
+        spec.paths['/public/marine-licence/{applicationReference}']
       ).toBeUndefined()
     })
 
