@@ -83,6 +83,7 @@ describe('addConsultationRequest', async () => {
       {
         $push: { consultationRequests: expectedConsultationRequest },
         $set: {
+          publicRegisterSubmitted: true,
           updatedAt: new Date(),
           updatedBy: mockMasConsultationRequestSqsMessage.MessageId
         }

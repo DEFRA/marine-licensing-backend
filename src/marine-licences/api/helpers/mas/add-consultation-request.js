@@ -171,6 +171,7 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
       {
         $push: { consultationRequests: consultationRequest },
         $set: {
+          publicRegisterSubmitted: true,
           updatedAt,
           updatedBy: id
         }

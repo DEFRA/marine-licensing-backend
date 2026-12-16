@@ -227,6 +227,7 @@ export const mockRejectedMarineLicenceFields = {
   rejectedReasons: 'reason1,reason2',
   rejectedInformation: 'Please resubmit',
   transferredDate: new Date('2026-03-01'),
+  publicRegisterSubmitted: true,
   coastalOperationsAreas: ['North East'],
   marinePlanAreas: ['North East inshore'],
   marinePlanPolicyJob: 'ready',

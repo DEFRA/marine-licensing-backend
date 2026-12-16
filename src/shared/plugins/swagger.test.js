@@ -201,7 +201,11 @@ describe('swagger plugin', () => {
       expect(spec.paths['/exemption/{id}']).toBeUndefined()
       expect(spec.paths['/health']).toBeUndefined()
       expect(spec.paths['/public/exemption/{id}']).toBeUndefined()
-      expect(spec.paths['/public/marine-licence/{id}']).toBeUndefined()
+      expect(
+        spec.paths[
+          '/public/marine-licence/{applicationReference}'
+        ]
+      ).toBeUndefined()
     })
 
     test('documents the marine licence MAS route', async () => {

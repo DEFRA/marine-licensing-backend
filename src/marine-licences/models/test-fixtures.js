@@ -19,3 +19,10 @@ export const mockMarineLicence = {
   createdAt: new Date('2026-12-01'),
   updatedAt: new Date('2026-12-01')
 }
+
+export const mockPublishedMarineLicence = {
+  ...mockMarineLicence,
+  applicationReference: 'MLA/2026/10001',
+  status: MARINE_LICENCE_STATUS.SUBMITTED,
+  publicRegisterSubmitted: true
+}

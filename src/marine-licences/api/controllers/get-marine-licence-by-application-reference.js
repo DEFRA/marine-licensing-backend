@@ -40,3 +40,40 @@ export const getMarineLicenceByApplicationReferenceController = {
     }
   }
 }
+
+export const FIELDS_TO_DROP_FROM_PUBLIC_RESPONSE = ['invoicing']
+
+export const getPublicMarineLicenceByApplicationReferenceController = {
+  options: {
+    validate: {
+      params: getMarineLicenceByApplicationReference
+    },
+    auth: false
+  },
+  handler: async (request, h) => {
+    try {
+      const {
+        params: { applicationReference },
+        db,
+        logger
+      } = request
+      const marineLicenceService = new MarineLicenceService({ db, logger })
+      const marineLicence =
+        await marineLicenceService.getPublicMarineLicenceByReference(
+          toApplicationReference(applicationReference)
+        )
+      const response = buildMarineLicenceResponse(marineLicence, request, {
+        excludeFields: FIELDS_TO_DROP_FROM_PUBLIC_RESPONSE
+      })
+
+      return h
+        .response({ message: 'success', value: response })
+        .code(StatusCodes.OK)
+    } catch (error) {
+      if (error.isBoom) {
+        throw error
+      }
+      throw Boom.internal(`Error retrieving marine licence: ${error.message}`)
+    }
+  }
+}

@@ -115,4 +115,39 @@ export class MarineLicenceService {
       await this.#getWhoMarineLicenceIsFor(marineLicence)
     return marineLicence
   }
+
+  async getPublicMarineLicenceByReference(applicationReference) {
+    try {
+      const marineLicence = await this.#findMarineLicenceByQuery({
+        applicationReference
+      })
+
+      const isConsultationStarted =
+        marineLicence.publicRegisterSubmitted === true
+
+      const isNothingWithheld =
+        marineLicence.publicRegister?.withholdConsent === 'no'
+
+      if (!isConsultationStarted || !isNothingWithheld) {
+        throw Boom.forbidden(notAuthorisedMessage)
+      }
+
+      // The public sees Submitted while the applicant has an open task.
+      marineLicence.status = MARINE_LICENCE_STATUS.SUBMITTED
+
+      marineLicence.whoMarineLicenceIsFor =
+        await this.#getWhoMarineLicenceIsFor(marineLicence)
+
+      return marineLicence
+    } catch (error) {
+      if (Boom.isBoom(error, 404) || Boom.isBoom(error, 403)) {
+        this.logger.info(
+          { event: { action: 'authorization_check', outcome: 'failure' } },
+          `Authorization error in getPublicMarineLicenceByReference: licence ${applicationReference}`
+        )
+        throw Boom.forbidden(notAuthorisedMessage)
+      }
+      throw error
+    }
+  }
 }
