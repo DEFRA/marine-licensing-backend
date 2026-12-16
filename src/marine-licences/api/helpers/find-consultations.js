@@ -1,4 +1,5 @@
 import { collectionMarineLicences } from '../../../shared/common/constants/db-collections.js'
+import { getClosingDate } from './consultations.js'
 
 const toConsultation = (
   { _id, projectName, applicationReference, marinePlanAreas },
@@ -13,6 +14,10 @@ const toConsultation = (
   consultationStatus,
   consultationStartDate,
   daysToRespondForConsultees,
+  closingDate: getClosingDate(
+    consultationStartDate,
+    daysToRespondForConsultees
+  ),
   response,
   notes,
   ...(assignedTo && { assignedTo })
