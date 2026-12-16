@@ -1,5 +1,6 @@
 import { ObjectId } from 'mongodb'
 import Boom from '@hapi/boom'
+import { StatusCodes } from 'http-status-codes'
 import {
   batchGetContactNames,
   getContactNameById
@@ -140,7 +141,10 @@ export class MarineLicenceService {
 
       return marineLicence
     } catch (error) {
-      if (Boom.isBoom(error, 404) || Boom.isBoom(error, 403)) {
+      if (
+        Boom.isBoom(error, StatusCodes.NOT_FOUND) ||
+        Boom.isBoom(error, StatusCodes.FORBIDDEN)
+      ) {
         this.logger.info(
           { event: { action: 'authorization_check', outcome: 'failure' } },
           `Authorization error in getPublicMarineLicenceByReference: licence ${applicationReference}`
