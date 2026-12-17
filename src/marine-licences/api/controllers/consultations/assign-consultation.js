@@ -24,7 +24,7 @@ export const assignConsultationController = {
       const { ids, user, updatedAt, updatedBy } = payload
       const organisationId = getConsulteeOrganisationIdFromAuthToken(auth)
 
-      if (!getAssignableContactIds(auth).includes(user)) {
+      if (user !== null && !getAssignableContactIds(auth).includes(user)) {
         throw Boom.forbidden('Not authorised to assign consultation to user')
       }
 
@@ -49,13 +49,16 @@ export const assignConsultationController = {
         filter,
         {
           $set: {
-            'consultationRequests.$[].consultees.$[thisOrg].assignedTo': user,
+            'consultationRequests.$[req].consultees.$[thisOrg].assignedTo':
+              user,
             updatedAt,
             updatedBy
           }
         },
         {
           arrayFilters: [
+            // not `$[]`: it would fail on requests with null/missing consultees
+            { 'req.consultees': { $elemMatch: openForOrg } },
             {
               'thisOrg.organisationId': organisationId,
               'thisOrg.consultationStatus': {
