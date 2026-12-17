@@ -6,7 +6,6 @@ import { collectionMarineLicences } from '../../../../shared/common/constants/db
 import { getMarineLicence } from '../../../models/get-marine-licence.js'
 import { findConsultations } from '../../helpers/find-consultations.js'
 import { getWhoMarineLicenceIsFor } from '../../helpers/get-who-marine-licence-is-for.js'
-import { getRedactedProjectBackground } from '../../helpers/get-redacted-project-background.js'
 
 const getApplicationDetails = async (db, _id) => {
   const marineLicence = await db.collection(collectionMarineLicences).findOne(
@@ -23,7 +22,9 @@ const getApplicationDetails = async (db, _id) => {
 
   return {
     whoMarineLicenceIsFor: await getWhoMarineLicenceIsFor(marineLicence),
-    projectBackground: getRedactedProjectBackground(marineLicence)
+    projectBackground:
+      marineLicence.redactions?.projectBackground?.redactedText ??
+      marineLicence.projectBackground
   }
 }
 
