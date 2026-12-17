@@ -90,6 +90,50 @@ describe('PATCH /marine-licence/assign-consultation - integration tests', async 
     }
   })
 
+  test('ignores consultation requests without consultees', async () => {
+    await insertMarineLicence({
+      _id: marineLicenceId,
+      consultationRequests: [
+        {
+          consultationStartDate: '2026-06-01T00:00:00.000Z',
+          consultees: [consultee(consulteeOrgId)]
+        },
+        { consultationStartDate: '2026-07-01T00:00:00.000Z', consultees: null },
+        { consultationStartDate: '2026-08-01T00:00:00.000Z' }
+      ]
+    })
+
+    const { statusCode } = await assignConsultation()
+
+    expect(statusCode).toBe(200)
+    const updated = await findMarineLicence(marineLicenceId)
+    expect(updated.consultationRequests[0].consultees[0].assignedTo).toBe(
+      contactId
+    )
+    expect(updated.consultationRequests[1].consultees).toBeNull()
+    expect(updated.consultationRequests[2].consultees).toBeUndefined()
+  })
+
+  test('unassigns the consultation when user is null', async () => {
+    await insertMarineLicence({
+      _id: marineLicenceId,
+      consultationRequests: [
+        {
+          consultationStartDate: '2026-06-01T00:00:00.000Z',
+          consultees: [
+            { ...consultee(consulteeOrgId), assignedTo: randomUUID() }
+          ]
+        }
+      ]
+    })
+
+    const { statusCode } = await assignConsultation({ user: null })
+
+    expect(statusCode).toBe(200)
+    const updated = await findMarineLicence(marineLicenceId)
+    expect(updated.consultationRequests[0].consultees[0].assignedTo).toBeNull()
+  })
+
   test('returns 403 when assigning to another user', async () => {
     const { statusCode, body } = await assignConsultation({
       user: randomUUID()
