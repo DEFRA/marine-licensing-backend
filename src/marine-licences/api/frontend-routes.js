@@ -68,7 +68,7 @@ export const marineLicenceFrontendRoutes = [
     ...getMarineLicenceByApplicationReferenceController
   },
   {
-    method: 'GET',
+    method: 'POST',
     path: '/marine-licence/consultations',
     ...getConsultationsController
   },

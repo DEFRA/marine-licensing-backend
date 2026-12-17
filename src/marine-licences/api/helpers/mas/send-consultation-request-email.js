@@ -1,5 +1,4 @@
 import Wreck from '@hapi/wreck'
-import { addDays, format } from 'date-fns'
 import { config } from '../../../../config.js'
 import { sendEmail } from '../../../../shared/helpers/email.js'
 import { getDynamicsAccessToken } from '../../../../shared/common/helpers/dynamics/get-access-token.js'
@@ -7,20 +6,12 @@ import {
   dynamicsHeaders,
   isValidGuid
 } from '../../../../shared/common/helpers/dynamics/get-contact-details.js'
-import { londonToday } from '../../../../shared/common/helpers/london-today.js'
 import { MAS_CONSULTATION_APPLICATION_TYPES } from '../../../constants/marine-licence.js'
+import { formatClosingDate } from '../consultations.js'
 
 const DYNAMICS_TIMEOUT_MS = 8_000
 
 const listFormat = new Intl.ListFormat('en-GB', { type: 'conjunction' })
-
-const formatClosingDate = (consultationStartDate, duration) =>
-  consultationStartDate && Number.isInteger(duration)
-    ? format(
-        addDays(londonToday(new Date(consultationStartDate)), duration),
-        'd MMMM yyyy'
-      )
-    : ''
 
 const getConsulteeAccount = async (consulteeId) => {
   const {
