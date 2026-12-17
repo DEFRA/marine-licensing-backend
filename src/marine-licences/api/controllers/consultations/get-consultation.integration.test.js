@@ -1,9 +1,21 @@
 import { setupTestServer } from '../../../../../tests/test-server.js'
 import { makeGetRequest } from '../../../../../tests/server-requests.js'
-import { createCompleteMarineLicence } from '../../../../../tests/test.fixture.js'
+import {
+  createCompleteMarineLicence,
+  mockCredentials
+} from '../../../../../tests/test.fixture.js'
 import { ObjectId } from 'mongodb'
+import { vi } from 'vitest'
 import { collectionMarineLicences } from '../../../../shared/common/constants/db-collections.js'
+import { getContactNameById } from '../../../../shared/common/helpers/dynamics/get-contact-details.js'
 import { randomUUID } from 'node:crypto'
+
+vi.mock(
+  '../../../../shared/common/helpers/dynamics/get-contact-details.js',
+  () => ({
+    getContactNameById: vi.fn().mockResolvedValue('Jordan Lee')
+  })
+)
 
 describe('GET /marine-licence/consultation/{id} - integration tests', async () => {
   const getServer = await setupTestServer()
@@ -63,8 +75,11 @@ describe('GET /marine-licence/consultation/{id} - integration tests', async () =
       consultationStatus: 'RESPONSE_NEEDED',
       consultationStartDate: '2026-03-01T00:00:00.000Z',
       projectBackground: 'Test project background',
-      whoMarineLicenceIsFor: null,
+      whoMarineLicenceIsFor: 'Jordan Lee',
       closingDate: null
+    })
+    expect(getContactNameById).toHaveBeenCalledWith({
+      contactId: mockCredentials.contactId
     })
   })
 
@@ -120,5 +135,6 @@ describe('GET /marine-licence/consultation/{id} - integration tests', async () =
     const { statusCode } = await getConsultation(marineLicenceId.toString())
 
     expect(statusCode).toBe(404)
+    expect(getContactNameById).not.toHaveBeenCalled()
   })
 })
