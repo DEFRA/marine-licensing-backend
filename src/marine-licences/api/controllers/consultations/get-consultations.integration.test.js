@@ -60,6 +60,7 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
         {
           consultationStartDate: '2026-11-10T00:00:00.000Z',
           daysToRespondForConsultees: 14,
+          closingDate: '2026-11-24T00:00:00.000Z',
           consultees: [consultee(consulteeOrgId, { response: 'No objection' })]
         }
       ]
@@ -79,6 +80,7 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
           consultationStatus: NO_RESPONSE_NEEDED,
           consultationStartDate: '2026-11-10T00:00:00.000Z',
           daysToRespondForConsultees: 14,
+          closingDate: '2026-11-24T00:00:00.000Z',
           response: 'No objection',
           notes: `Notes for ${consulteeOrgId}`
         }

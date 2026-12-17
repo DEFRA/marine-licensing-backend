@@ -63,7 +63,8 @@ describe('GET /marine-licence/consultation/{id} - integration tests', async () =
       consultationStatus: 'RESPONSE_NEEDED',
       consultationStartDate: '2026-03-01T00:00:00.000Z',
       projectBackground: 'Test project background',
-      whoMarineLicenceIsFor: null
+      whoMarineLicenceIsFor: null,
+      closingDate: null
     })
   })
 
