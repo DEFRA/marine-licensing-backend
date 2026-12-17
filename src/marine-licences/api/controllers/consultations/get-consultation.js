@@ -44,15 +44,12 @@ export const getConsultationController = {
       throw Boom.notFound('Consultation not found')
     }
 
+    const applicationDetails = await getApplicationDetails(db, _id)
+
     return h
       .response({
         message: 'success',
-        value: {
-          consultation: {
-            ...consultation,
-            ...(await getApplicationDetails(db, _id))
-          }
-        }
+        value: { consultation: { ...consultation, ...applicationDetails } }
       })
       .code(StatusCodes.OK)
   }
