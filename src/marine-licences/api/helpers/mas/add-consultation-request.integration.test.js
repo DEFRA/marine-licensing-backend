@@ -43,6 +43,25 @@ describe('addConsultationRequest - integration tests', () => {
     )
   })
 
+  it.each([
+    ['nothing is withheld', 'no', true],
+    ['the applicant asked to withhold information', 'yes', false]
+  ])(
+    'publicRegisterSubmitted when %s',
+    async (_, withholdConsent, expected) => {
+      const { _id } = await insertMarineLicence({
+        applicationReference: mockMasApplicationReference,
+        publicRegister: { withholdConsent, withholdReason: null },
+        publicRegisterSubmitted: false
+      })
+
+      await add()
+
+      const { publicRegisterSubmitted } = await findMarineLicence(_id)
+      expect(publicRegisterSubmitted).toBe(expected)
+    }
+  )
+
   it('a redelivery after a failed email retries', async () => {
     const { _id } = await insertMarineLicence({
       applicationReference: mockMasApplicationReference

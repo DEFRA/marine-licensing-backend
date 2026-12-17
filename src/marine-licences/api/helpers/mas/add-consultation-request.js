@@ -171,7 +171,6 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
       {
         $push: { consultationRequests: consultationRequest },
         $set: {
-          publicRegisterSubmitted: true,
           updatedAt,
           updatedBy: id
         }
@@ -185,6 +184,16 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
         applicationReference,
         'consultationRequests.sourceMessageId': id
       })
+    }
+
+    if (
+      result?.publicRegister?.withholdConsent === 'no' &&
+      !result.publicRegisterSubmitted
+    ) {
+      await marineLicences.updateOne(
+        { _id: result._id },
+        { $set: { publicRegisterSubmitted: true } }
+      )
     }
   } catch (error) {
     logger.error(
