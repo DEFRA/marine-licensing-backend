@@ -103,7 +103,7 @@
   },
   "devDependencies": {
     "@babel/core": "7.29.7",
-    "@babel/preset-env": "7.29.5",
+    "@babel/preset-env": "8.1.5",
     "@vitest/coverage-v8": "5.1.2",
     "audit-ci": "7.1.0",
     "autoprefixer": "10.7.1",
