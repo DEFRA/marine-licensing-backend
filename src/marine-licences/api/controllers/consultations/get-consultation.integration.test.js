@@ -79,8 +79,7 @@ describe('GET /marine-licence/consultation/{id} - integration tests', async () =
         redactions: {
           projectBackground: {
             redactedText: 'Replace buoys at ***REDACTED***'
-          },
-          projectName: { redactedText: '***REDACTED***' }
+          }
         },
         consultationRequests: [
           {
