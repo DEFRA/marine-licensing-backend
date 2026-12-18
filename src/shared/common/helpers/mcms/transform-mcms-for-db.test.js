@@ -39,6 +39,31 @@ describe('transformMcmsContextForDb', () => {
     expect(result.activity.purpose).toBe('Navigational dredging')
   })
 
+  it.each(['CON', 'DEPOSIT', 'REMOVAL'])(
+    'should add the advanced mooring purpose label for %s under article 25ZA',
+    (activityType) => {
+      const result = transformMcmsContextForDb({
+        activityType,
+        article: '25ZA'
+      })
+
+      expect(result.activity.purpose).toBe(
+        'Replacement of existing swinging mooring with advanced mooring system'
+      )
+    }
+  )
+
+  it('should add the marine site markers purpose label for Deposit under article 26', () => {
+    const result = transformMcmsContextForDb({
+      activityType: 'DEPOSIT',
+      article: '26'
+    })
+
+    expect(result.activity.purpose).toBe(
+      'Markers for European marine sites and conservation zones'
+    )
+  })
+
   it('should handle activity types without purposes', () => {
     const mockContext = { activityType: 'INCINERATION' }
     const result = transformMcmsContextForDb(mockContext)
