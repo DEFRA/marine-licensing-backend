@@ -7,10 +7,15 @@ import {
 
 export const PUBLIC_REGISTER_APPLICATION_TYPE_MARINE_LICENCE = 'marine-licence'
 
+export const PUBLIC_REGISTER_CONSULTATION_DAYS = 21
+
 // The public register closes 21 days after the consultation does.
 const getPublicRegisterClosingDate = (consultationClosingDate) =>
   consultationClosingDate
-    ? addDays(new Date(consultationClosingDate), 21).toISOString()
+    ? addDays(
+        new Date(consultationClosingDate),
+        PUBLIC_REGISTER_CONSULTATION_DAYS
+      ).toISOString()
     : null
 
 // Unique activity labels across all sites, using any redaction in place of the original.
