@@ -5,6 +5,8 @@ import {
 } from '../../../../../tests/test-helpers.js'
 import { addConsultationRequest } from './add-consultation-request.js'
 import { sendConsultationRequestEmail } from './send-consultation-request-email.js'
+import { publishMarineLicenceToPublicRegister } from './publish-to-public-register.js'
+import { getClosingDate } from '../consultations.js'
 import {
   mockMasApplicationReference,
   mockMasConsultationRequestSqsMessage
@@ -12,6 +14,10 @@ import {
 
 vi.mock('./send-consultation-request-email.js', () => ({
   sendConsultationRequestEmail: vi.fn()
+}))
+
+vi.mock('./publish-to-public-register.js', () => ({
+  publishMarineLicenceToPublicRegister: vi.fn()
 }))
 
 describe('addConsultationRequest - integration tests', () => {
@@ -43,24 +49,55 @@ describe('addConsultationRequest - integration tests', () => {
     )
   })
 
-  it.each([
-    ['nothing is withheld', 'no', true],
-    ['the applicant asked to withhold information', 'yes', false]
-  ])(
-    'publicRegisterSubmitted when %s',
-    async (_, withholdConsent, expected) => {
-      const { _id } = await insertMarineLicence({
-        applicationReference: mockMasApplicationReference,
-        publicRegister: { withholdConsent, withholdReason: null },
-        publicRegisterSubmitted: false
-      })
+  it('sets publicRegisterSubmitted and publishes when nothing is withheld', async () => {
+    const { _id } = await insertMarineLicence({
+      applicationReference: mockMasApplicationReference,
+      publicRegister: { withholdConsent: 'no', withholdReason: null },
+      publicRegisterSubmitted: false
+    })
 
-      await add()
+    await add()
 
-      const { publicRegisterSubmitted } = await findMarineLicence(_id)
-      expect(publicRegisterSubmitted).toBe(expected)
-    }
-  )
+    const { publicRegisterSubmitted } = await findMarineLicence(_id)
+    expect(publicRegisterSubmitted).toBe(true)
+    expect(publishMarineLicenceToPublicRegister).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not set publicRegisterSubmitted or publish when the applicant asked to withhold information', async () => {
+    const { _id } = await insertMarineLicence({
+      applicationReference: mockMasApplicationReference,
+      publicRegister: { withholdConsent: 'yes', withholdReason: null },
+      publicRegisterSubmitted: false
+    })
+
+    await add()
+
+    const { publicRegisterSubmitted } = await findMarineLicence(_id)
+    expect(publicRegisterSubmitted).toBe(false)
+    expect(publishMarineLicenceToPublicRegister).not.toHaveBeenCalled()
+  })
+
+  it('publishes to the public register once, with the consultation that started it', async () => {
+    const { _id } = await insertMarineLicence({
+      applicationReference: mockMasApplicationReference,
+      publicRegister: { withholdConsent: 'no', withholdReason: null }
+    })
+
+    await add()
+    await add()
+    await add(body, 'a-later-consultation-request')
+
+    expect(publishMarineLicenceToPublicRegister).toHaveBeenCalledTimes(1)
+    expect(publishMarineLicenceToPublicRegister).toHaveBeenCalledWith({
+      logger,
+      marineLicence: expect.objectContaining({ _id }),
+      consultationClosingDate: getClosingDate(
+        body.consultationStartDate,
+        body.daysToRespondForConsultees
+      ),
+      publishedAt: expect.any(Date)
+    })
+  })
 
   it('a redelivery after a failed email retries', async () => {
     const { _id } = await insertMarineLicence({
