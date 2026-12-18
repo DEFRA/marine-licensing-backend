@@ -352,7 +352,7 @@ describe('MarineLicenceService', () => {
     })
 
     it.each([
-      ['SUBMITTED without the flag', { publicRegisterSubmitted: undefined }],
+      ['SUBMITTED without the flag', { publicRegisterSubmitted: null }],
       ['the flag false', { publicRegisterSubmitted: false }],
       [
         'withholding requested',
