@@ -7,6 +7,8 @@ import {
   MAS_EVENT_ACTION
 } from '../../../constants/marine-licence.js'
 import { sendConsultationRequestEmail } from './send-consultation-request-email.js'
+import { publishMarineLicenceToPublicRegister } from './publish-to-public-register.js'
+import { getClosingDate } from '../consultations.js'
 
 const getConsultationStatus = (consultationType) =>
   consultationType ===
@@ -194,6 +196,15 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
         { _id: result._id },
         { $set: { publicRegisterSubmitted: true } }
       )
+      await publishMarineLicenceToPublicRegister({
+        logger,
+        marineLicence: result,
+        consultationClosingDate: getClosingDate(
+          consultationStartDate,
+          daysToRespondForConsultees
+        ),
+        publishedAt: updatedAt
+      })
     }
   } catch (error) {
     logger.error(
