@@ -105,6 +105,20 @@ describe('mcmsContext validation schema', () => {
         expect(result.error.message).toContain('"article" is required')
       })
 
+      it.each([
+        ['CON', '25ZA'],
+        ['DEPOSIT', '25ZA'],
+        ['REMOVAL', '25ZA'],
+        ['DEPOSIT', '26']
+      ])('should accept %s with article %s', (activityType, article) => {
+        const result = mcmsContext.validate({
+          ...validMcmsContext,
+          activityType,
+          article
+        })
+        expect(result.error).toBeUndefined()
+      })
+
       it('should validate with all valid article codes', () => {
         articleCodes.forEach((code) => {
           const contextWithArticle = {

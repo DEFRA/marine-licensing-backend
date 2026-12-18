@@ -13,6 +13,7 @@ export const articleCodes = [
   '20',
   '21',
   '25',
+  '25ZA',
   '25A',
   '26',
   '26A',
@@ -35,6 +36,11 @@ const purposes = {
   floodRisk: { article: '20', label: 'Flood or flood risk' },
   deadAnimals: { article: '21', label: 'Dead animals' },
   moorings: { article: '25', label: 'Moorings or aids to navigation' },
+  advancedMoorings: {
+    article: '25ZA',
+    label:
+      'Replacement of existing swinging mooring with advanced mooring system'
+  },
   pontoons: { article: '25A', label: 'Pontoons' },
   marineSiteMarkers: {
     article: '26',
@@ -49,7 +55,12 @@ export const activityTypes = {
   CON: {
     code: 'CON',
     label: 'Construction',
-    purpose: [purposes.moorings, purposes.pontoons, purposes.boredTunnels]
+    purpose: [
+      purposes.moorings,
+      purposes.advancedMoorings,
+      purposes.pontoons,
+      purposes.boredTunnels
+    ]
   },
   DEPOSIT: {
     code: 'DEPOSIT',
@@ -59,6 +70,7 @@ export const activityTypes = {
       purposes.scientificInstruments,
       purposes.floodRisk,
       purposes.moorings,
+      purposes.advancedMoorings,
       purposes.pontoons,
       purposes.marineSiteMarkers,
       purposes.temporaryMarkers,
@@ -76,6 +88,7 @@ export const activityTypes = {
       purposes.floodRisk,
       purposes.deadAnimals,
       purposes.moorings,
+      purposes.advancedMoorings,
       purposes.pontoons,
       purposes.marineSiteMarkers,
       purposes.temporaryMarkers,
