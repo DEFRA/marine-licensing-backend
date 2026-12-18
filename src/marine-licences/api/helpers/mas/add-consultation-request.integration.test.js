@@ -24,11 +24,7 @@ describe('addConsultationRequest - integration tests', () => {
   const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
   const body = JSON.parse(mockMasConsultationRequestSqsMessage.Body)
 
-  const add = (
-    messageBody = body,
-    id = mockMasConsultationRequestSqsMessage.MessageId
-  ) =>
-    addConsultationRequest(global.mockMongo, logger, { body: messageBody, id })
+  const message = { body, id: mockMasConsultationRequestSqsMessage.MessageId }
 
   beforeEach(() => {
     vi.mocked(sendConsultationRequestEmail).mockResolvedValue(true)
@@ -39,8 +35,8 @@ describe('addConsultationRequest - integration tests', () => {
       applicationReference: mockMasApplicationReference
     })
 
-    await add()
-    await add()
+    await addConsultationRequest(global.mockMongo, logger, message)
+    await addConsultationRequest(global.mockMongo, logger, message)
 
     const { consultationRequests } = await findMarineLicence(_id)
     expect(consultationRequests).toHaveLength(1)
@@ -56,7 +52,7 @@ describe('addConsultationRequest - integration tests', () => {
       publicRegisterSubmitted: false
     })
 
-    await add()
+    await addConsultationRequest(global.mockMongo, logger, message)
 
     const { publicRegisterSubmitted } = await findMarineLicence(_id)
     expect(publicRegisterSubmitted).toBe(true)
@@ -70,7 +66,7 @@ describe('addConsultationRequest - integration tests', () => {
       publicRegisterSubmitted: false
     })
 
-    await add()
+    await addConsultationRequest(global.mockMongo, logger, message)
 
     const { publicRegisterSubmitted } = await findMarineLicence(_id)
     expect(publicRegisterSubmitted).toBe(false)
@@ -83,9 +79,12 @@ describe('addConsultationRequest - integration tests', () => {
       publicRegister: { withholdConsent: 'no', withholdReason: null }
     })
 
-    await add()
-    await add()
-    await add(body, 'a-later-consultation-request')
+    await addConsultationRequest(global.mockMongo, logger, message)
+    await addConsultationRequest(global.mockMongo, logger, message)
+    await addConsultationRequest(global.mockMongo, logger, {
+      body,
+      id: 'a-later-consultation-request'
+    })
 
     expect(publishMarineLicenceToPublicRegister).toHaveBeenCalledTimes(1)
     expect(publishMarineLicenceToPublicRegister).toHaveBeenCalledWith({
@@ -107,13 +106,15 @@ describe('addConsultationRequest - integration tests', () => {
       new Error('Dynamics is down')
     )
 
-    await expect(add()).rejects.toThrow()
+    await expect(
+      addConsultationRequest(global.mockMongo, logger, message)
+    ).rejects.toThrow()
     const afterFailure = await findMarineLicence(_id)
     expect(
       afterFailure.consultationRequests[0].consultees[0]
     ).not.toHaveProperty('emailSent')
 
-    await add()
+    await addConsultationRequest(global.mockMongo, logger, message)
 
     const { consultationRequests } = await findMarineLicence(_id)
     expect(consultationRequests).toHaveLength(1)
@@ -141,10 +142,18 @@ describe('addConsultationRequest - integration tests', () => {
         ({ emailSent }) => emailSent
       )
 
-    await expect(add(twoConsulteeBody)).rejects.toThrow()
+    await expect(
+      addConsultationRequest(global.mockMongo, logger, {
+        ...message,
+        body: twoConsulteeBody
+      })
+    ).rejects.toThrow()
     expect(await emailSentFlags()).toEqual([true, undefined])
 
-    await add(twoConsulteeBody)
+    await addConsultationRequest(global.mockMongo, logger, {
+      ...message,
+      body: twoConsulteeBody
+    })
     expect(await emailSentFlags()).toEqual([true, true])
     expect(sendConsultationRequestEmail).toHaveBeenCalledTimes(3)
     expect(sendConsultationRequestEmail).toHaveBeenLastCalledWith(
