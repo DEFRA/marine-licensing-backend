@@ -1,5 +1,6 @@
 import { ObjectId } from 'mongodb'
 import Boom from '@hapi/boom'
+import { StatusCodes } from 'http-status-codes'
 import {
   batchGetContactNames,
   getContactNameById
@@ -114,5 +115,43 @@ export class MarineLicenceService {
     marineLicence.whoMarineLicenceIsFor =
       await this.#getWhoMarineLicenceIsFor(marineLicence)
     return marineLicence
+  }
+
+  async getPublicMarineLicenceByReference(applicationReference) {
+    try {
+      const marineLicence = await this.#findMarineLicenceByQuery({
+        applicationReference
+      })
+
+      const isConsultationStarted =
+        marineLicence.publicRegisterSubmitted === true
+
+      const isNothingWithheld =
+        marineLicence.publicRegister?.withholdConsent === 'no'
+
+      if (!isConsultationStarted || !isNothingWithheld) {
+        throw Boom.forbidden(notAuthorisedMessage)
+      }
+
+      // The public sees Submitted while the applicant has an open task.
+      marineLicence.status = MARINE_LICENCE_STATUS.SUBMITTED
+
+      marineLicence.whoMarineLicenceIsFor =
+        await this.#getWhoMarineLicenceIsFor(marineLicence)
+
+      return marineLicence
+    } catch (error) {
+      if (
+        Boom.isBoom(error, StatusCodes.NOT_FOUND) ||
+        Boom.isBoom(error, StatusCodes.FORBIDDEN)
+      ) {
+        this.logger.info(
+          { event: { action: 'authorization_check', outcome: 'failure' } },
+          `Authorization error in getPublicMarineLicenceByReference: licence ${applicationReference}`
+        )
+        throw Boom.forbidden(notAuthorisedMessage)
+      }
+      throw error
+    }
   }
 }
