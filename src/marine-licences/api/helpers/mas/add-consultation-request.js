@@ -88,6 +88,33 @@ const emailConsultees = async (db, logger, licence, body, sourceMessageId) => {
   }
 }
 
+const publishToPublicRegister = async (
+  db,
+  logger,
+  licence,
+  { consultationClosingDate, publishedAt }
+) => {
+  if (
+    licence?.publicRegister?.withholdConsent !== 'no' ||
+    licence.publicRegisterSubmitted
+  ) {
+    return
+  }
+
+  await db
+    .collection(collectionMarineLicences)
+    .updateOne(
+      { _id: licence._id },
+      { $set: { publicRegisterSubmitted: true } }
+    )
+  await publishMarineLicenceToPublicRegister({
+    logger,
+    marineLicence: licence,
+    consultationClosingDate,
+    publishedAt
+  })
+}
+
 const logDurationWarning = (
   logger,
   { applicationReference, outcome, reason },
@@ -188,24 +215,13 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
       })
     }
 
-    if (
-      result?.publicRegister?.withholdConsent === 'no' &&
-      !result.publicRegisterSubmitted
-    ) {
-      await marineLicences.updateOne(
-        { _id: result._id },
-        { $set: { publicRegisterSubmitted: true } }
-      )
-      await publishMarineLicenceToPublicRegister({
-        logger,
-        marineLicence: result,
-        consultationClosingDate: getClosingDate(
-          consultationStartDate,
-          daysToRespondForConsultees
-        ),
-        publishedAt: updatedAt
-      })
-    }
+    await publishToPublicRegister(db, logger, result, {
+      consultationClosingDate: getClosingDate(
+        consultationStartDate,
+        daysToRespondForConsultees
+      ),
+      publishedAt: updatedAt
+    })
   } catch (error) {
     logger.error(
       structureErrorForECS(error),
