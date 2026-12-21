@@ -94,25 +94,36 @@ const publishToPublicRegister = async (
   licence,
   { consultationClosingDate, publishedAt }
 ) => {
-  if (
-    licence?.publicRegister?.withholdConsent !== 'no' ||
-    licence.publicRegisterSubmitted
-  ) {
+  if (licence?.publicRegister?.withholdConsent !== 'no') {
     return
   }
 
-  await db
-    .collection(collectionMarineLicences)
-    .updateOne(
+  const marineLicences = db.collection(collectionMarineLicences)
+
+  const { modifiedCount } = await marineLicences.updateOne(
+    { _id: licence._id, publicRegisterSubmitted: { $ne: true } },
+    { $set: { publicRegisterSubmitted: true } }
+  )
+
+  if (!modifiedCount) {
+    return
+  }
+
+  try {
+    await publishMarineLicenceToPublicRegister({
+      logger,
+      marineLicence: licence,
+      consultationClosingDate,
+      publishedAt
+    })
+  } catch (error) {
+    // Remove for a scenario when queue's redelivery publishes again
+    await marineLicences.updateOne(
       { _id: licence._id },
-      { $set: { publicRegisterSubmitted: true } }
+      { $set: { publicRegisterSubmitted: false } }
     )
-  await publishMarineLicenceToPublicRegister({
-    logger,
-    marineLicence: licence,
-    consultationClosingDate,
-    publishedAt
-  })
+    throw error
+  }
 }
 
 const logDurationWarning = (

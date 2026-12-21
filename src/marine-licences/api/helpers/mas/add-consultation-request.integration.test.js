@@ -5,8 +5,8 @@ import {
 } from '../../../../../tests/test-helpers.js'
 import { addConsultationRequest } from './add-consultation-request.js'
 import { sendConsultationRequestEmail } from './send-consultation-request-email.js'
-import { publishMarineLicenceToPublicRegister } from '../publish-public-register-event.js'
-import { getClosingDate } from '../consultations.js'
+import { publishMessage } from '../../../../shared/common/helpers/sns/sns-client.js'
+import { config } from '../../../../config.js'
 import {
   mockMasApplicationReference,
   mockMasConsultationRequestSqsMessage
@@ -16,8 +16,8 @@ vi.mock('./send-consultation-request-email.js', () => ({
   sendConsultationRequestEmail: vi.fn()
 }))
 
-vi.mock('../publish-public-register-event.js', () => ({
-  publishMarineLicenceToPublicRegister: vi.fn()
+vi.mock('../../../../shared/common/helpers/sns/sns-client.js', () => ({
+  publishMessage: vi.fn()
 }))
 
 describe('addConsultationRequest - integration tests', () => {
@@ -26,8 +26,27 @@ describe('addConsultationRequest - integration tests', () => {
 
   const message = { body, id: mockMasConsultationRequestSqsMessage.MessageId }
 
+  const publishedMessages = () =>
+    vi
+      .mocked(publishMessage)
+      .mock.calls.map(([, messageBody]) => JSON.parse(messageBody))
+
+  const insertPublishableLicence = () =>
+    insertMarineLicence({
+      applicationReference: mockMasApplicationReference,
+      publicRegister: { withholdConsent: 'no', withholdReason: null },
+      publicRegisterSubmitted: false
+    })
+
+  const originalIsSnsEnabled = config.get('publicRegister.isSnsEnabled')
+
   beforeEach(() => {
     vi.mocked(sendConsultationRequestEmail).mockResolvedValue(true)
+    config.set('publicRegister.isSnsEnabled', true)
+  })
+
+  afterEach(() => {
+    config.set('publicRegister.isSnsEnabled', originalIsSnsEnabled)
   })
 
   it('a redelivered message adds the request and emails consultees only once', async () => {
@@ -46,17 +65,13 @@ describe('addConsultationRequest - integration tests', () => {
   })
 
   it('sets publicRegisterSubmitted and publishes when nothing is withheld', async () => {
-    const { _id } = await insertMarineLicence({
-      applicationReference: mockMasApplicationReference,
-      publicRegister: { withholdConsent: 'no', withholdReason: null },
-      publicRegisterSubmitted: false
-    })
+    const { _id } = await insertPublishableLicence()
 
     await addConsultationRequest(global.mockMongo, logger, message)
 
     const { publicRegisterSubmitted } = await findMarineLicence(_id)
     expect(publicRegisterSubmitted).toBe(true)
-    expect(publishMarineLicenceToPublicRegister).toHaveBeenCalledTimes(1)
+    expect(publishMessage).toHaveBeenCalledTimes(1)
   })
 
   it('does not set publicRegisterSubmitted or publish when the applicant asked to withhold information', async () => {
@@ -70,32 +85,58 @@ describe('addConsultationRequest - integration tests', () => {
 
     const { publicRegisterSubmitted } = await findMarineLicence(_id)
     expect(publicRegisterSubmitted).toBe(false)
-    expect(publishMarineLicenceToPublicRegister).not.toHaveBeenCalled()
+    expect(publishMessage).not.toHaveBeenCalled()
   })
 
   it('publishes to the public register once, with the consultation that started it', async () => {
-    const { _id } = await insertMarineLicence({
-      applicationReference: mockMasApplicationReference,
-      publicRegister: { withholdConsent: 'no', withholdReason: null }
-    })
+    const { _id } = await insertPublishableLicence()
 
     await addConsultationRequest(global.mockMongo, logger, message)
     await addConsultationRequest(global.mockMongo, logger, message)
     await addConsultationRequest(global.mockMongo, logger, {
-      body,
+      body: { ...body, consultationStartDate: '2027-02-01T09:00:00.000Z' },
       id: 'a-later-consultation-request'
     })
 
-    expect(publishMarineLicenceToPublicRegister).toHaveBeenCalledTimes(1)
-    expect(publishMarineLicenceToPublicRegister).toHaveBeenCalledWith({
-      logger,
-      marineLicence: expect.objectContaining({ _id }),
-      consultationClosingDate: getClosingDate(
-        body.consultationStartDate,
-        body.daysToRespondForConsultees
-      ),
-      publishedAt: expect.any(Date)
-    })
+    expect(publishedMessages()).toEqual([
+      expect.objectContaining({
+        recordId: _id.toString(),
+        closingDate: '2026-11-03T00:00:00.000Z'
+      })
+    ])
+  })
+
+  it('publishes once when two consultation requests arrive together', async () => {
+    await insertPublishableLicence()
+
+    await Promise.all([
+      addConsultationRequest(global.mockMongo, logger, message),
+      addConsultationRequest(global.mockMongo, logger, {
+        body,
+        id: 'a-concurrent-consultation-request'
+      })
+    ])
+
+    expect(publishMessage).toHaveBeenCalledTimes(1)
+  })
+
+  it('a redelivery after a failed publish publishes again', async () => {
+    const { _id } = await insertPublishableLicence()
+    vi.mocked(publishMessage).mockRejectedValueOnce(
+      new Error('SNS unavailable')
+    )
+
+    await expect(
+      addConsultationRequest(global.mockMongo, logger, message)
+    ).rejects.toThrow('SNS unavailable')
+    const afterFailure = await findMarineLicence(_id)
+    expect(afterFailure.publicRegisterSubmitted).toBe(false)
+
+    await addConsultationRequest(global.mockMongo, logger, message)
+
+    const { publicRegisterSubmitted } = await findMarineLicence(_id)
+    expect(publicRegisterSubmitted).toBe(true)
+    expect(publishMessage).toHaveBeenCalledTimes(2)
   })
 
   it('a redelivery after a failed email retries', async () => {

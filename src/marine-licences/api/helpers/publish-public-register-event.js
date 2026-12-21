@@ -78,20 +78,22 @@ export const publishMarineLicenceToPublicRegister = async ({
         eventType: { DataType: 'String', StringValue: message.eventType }
       }
     )
-    logger.info(
-      {
-        event: {
-          action: 'public-register-publish',
-          outcome: 'success',
-          reference: message.recordId
-        }
-      },
-      `Published public register ${message.eventType} event for ${message.recordReference}`
-    )
   } catch (error) {
     logger.error(
       structureErrorForECS(error),
       `Failed to publish public register event for ${message.recordReference}`
     )
+    throw error
   }
+
+  logger.info(
+    {
+      event: {
+        action: 'public-register-publish',
+        outcome: 'success',
+        reference: message.recordId
+      }
+    },
+    `Published public register ${message.eventType} event for ${message.recordReference}`
+  )
 }

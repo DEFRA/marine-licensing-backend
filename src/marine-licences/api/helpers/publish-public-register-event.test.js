@@ -223,11 +223,11 @@ describe('publishMarineLicenceToPublicRegister', () => {
     expect(publishMessage).not.toHaveBeenCalled()
   })
 
-  it('logs and does not throw when SNS publish fails', async () => {
+  it('logs and throws when SNS publish fails, so the queue retries', async () => {
     setupMocks(true)
     publishMessage.mockRejectedValueOnce(new Error('SNS unavailable'))
 
-    await expect(publish()).resolves.toBeUndefined()
+    await expect(publish()).rejects.toThrow('SNS unavailable')
 
     expect(logger.error).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -235,5 +235,6 @@ describe('publishMarineLicenceToPublicRegister', () => {
       }),
       'Failed to publish public register event for MLA/2026/10002'
     )
+    expect(logger.info).not.toHaveBeenCalled()
   })
 })
