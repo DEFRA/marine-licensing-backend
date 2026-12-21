@@ -8,6 +8,15 @@ const PUBLIC_REGISTER_EVENT_TYPE_SUBMITTED = 'submitted'
 
 export const PUBLIC_REGISTER_CONSULTATION_DAYS = 21
 
+export const getPublicRegisterClosingDate = (consultationRequests = []) => {
+  const startDates = consultationRequests
+    .map(({ consultationStartDate }) => consultationStartDate)
+    .filter(Boolean)
+    .sort((a, b) => new Date(a) - new Date(b))
+
+  return getClosingDate(startDates[0], PUBLIC_REGISTER_CONSULTATION_DAYS)
+}
+
 // Unique activity labels across all sites, using any redaction in place of the original.
 const getActivities = ({ siteDetails = [], redactions }) => {
   const labels = siteDetails.flatMap(({ activityDetails = [] }, siteIndex) => {
@@ -23,7 +32,6 @@ const getActivities = ({ siteDetails = [], redactions }) => {
 
 export const buildMarineLicencePublicRegisterPayload = (
   marineLicence,
-  consultationStartDate,
   publishedAt
 ) => ({
   recordType: PUBLIC_REGISTER_APPLICATION_TYPE_MARINE_LICENCE,
@@ -35,10 +43,7 @@ export const buildMarineLicencePublicRegisterPayload = (
     marineLicence.projectName,
   marinePlanAreas: marineLicence.marinePlanAreas ?? [],
   activities: getActivities(marineLicence),
-  closingDate: getClosingDate(
-    consultationStartDate,
-    PUBLIC_REGISTER_CONSULTATION_DAYS
-  ),
+  closingDate: getPublicRegisterClosingDate(marineLicence.consultationRequests),
   publishedDate: publishedAt.toISOString(),
   sourceUpdatedAt: marineLicence.updatedAt.toISOString()
 })
@@ -46,7 +51,6 @@ export const buildMarineLicencePublicRegisterPayload = (
 export const publishMarineLicenceToPublicRegister = async ({
   logger,
   marineLicence,
-  consultationStartDate,
   publishedAt
 }) => {
   if (!config.get('publicRegister.isSnsEnabled')) {
@@ -55,7 +59,6 @@ export const publishMarineLicenceToPublicRegister = async ({
 
   const message = buildMarineLicencePublicRegisterPayload(
     marineLicence,
-    consultationStartDate,
     publishedAt
   )
 
