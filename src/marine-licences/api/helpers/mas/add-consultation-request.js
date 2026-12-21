@@ -87,12 +87,7 @@ const emailConsultees = async (db, logger, licence, body, sourceMessageId) => {
   }
 }
 
-const publishToPublicRegister = async (
-  db,
-  logger,
-  licence,
-  { consultationStartDate, publishedAt }
-) => {
+const publishToPublicRegister = async (db, logger, licence, publishedAt) => {
   if (licence?.publicRegister?.withholdConsent !== 'no') {
     return
   }
@@ -112,7 +107,6 @@ const publishToPublicRegister = async (
     await publishMarineLicenceToPublicRegister({
       logger,
       marineLicence: licence,
-      consultationStartDate,
       publishedAt
     })
   } catch (error) {
@@ -225,10 +219,7 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
       })
     }
 
-    await publishToPublicRegister(db, logger, result, {
-      consultationStartDate,
-      publishedAt: updatedAt
-    })
+    await publishToPublicRegister(db, logger, result, updatedAt)
   } catch (error) {
     logger.error(
       structureErrorForECS(error),

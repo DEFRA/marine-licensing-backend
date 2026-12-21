@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 import { ObjectId } from 'mongodb'
 import {
   buildMarineLicencePublicRegisterPayload,
+  getPublicRegisterClosingDate,
   publishMarineLicenceToPublicRegister
 } from './publish-public-register-event.js'
 import { publishMessage } from '../../../shared/common/helpers/sns/sns-client.js'
@@ -28,6 +29,9 @@ describe('buildMarineLicencePublicRegisterPayload', () => {
     projectName: 'Marine Draft',
     marinePlanAreas: ['South Inshore'],
     updatedAt: new Date('2026-12-07T15:30:00.000Z'),
+    consultationRequests: [
+      { consultationStartDate: '2026-12-08T09:00:00.000Z' }
+    ],
     siteDetails: [
       {
         activityDetails: [
@@ -43,16 +47,11 @@ describe('buildMarineLicencePublicRegisterPayload', () => {
       }
     ]
   }
-  const consultationStartDate = '2026-12-08T09:00:00.000Z'
   const publishedAt = new Date('2026-12-08T09:05:00.000Z')
 
   it('builds the public register payload, closing 21 days after the consultation started', () => {
     expect(
-      buildMarineLicencePublicRegisterPayload(
-        marineLicence,
-        consultationStartDate,
-        publishedAt
-      )
+      buildMarineLicencePublicRegisterPayload(marineLicence, publishedAt)
     ).toEqual({
       recordType: 'marine-licence',
       eventType: 'submitted',
@@ -83,19 +82,19 @@ describe('buildMarineLicencePublicRegisterPayload', () => {
     }
 
     expect(
-      buildMarineLicencePublicRegisterPayload(
-        redacted,
-        consultationStartDate,
-        publishedAt
-      ).projectName
+      buildMarineLicencePublicRegisterPayload(redacted, publishedAt).projectName
     ).toBe('Marine ***REDACTED***')
   })
 
   it('counts from the London day the consultation started', () => {
     expect(
       buildMarineLicencePublicRegisterPayload(
-        marineLicence,
-        '2026-06-22T23:30:00.000Z',
+        {
+          ...marineLicence,
+          consultationRequests: [
+            { consultationStartDate: '2026-06-22T23:30:00.000Z' }
+          ]
+        },
         publishedAt
       ).closingDate
     ).toBe('2026-07-14T00:00:00.000Z')
@@ -122,11 +121,7 @@ describe('buildMarineLicencePublicRegisterPayload', () => {
     }
 
     expect(
-      buildMarineLicencePublicRegisterPayload(
-        redacted,
-        consultationStartDate,
-        publishedAt
-      ).activities
+      buildMarineLicencePublicRegisterPayload(redacted, publishedAt).activities
     ).toEqual([
       'Construction of new marine works',
       'One off first time removal',
@@ -138,7 +133,6 @@ describe('buildMarineLicencePublicRegisterPayload', () => {
     expect(
       buildMarineLicencePublicRegisterPayload(
         { _id: marineLicenceId, updatedAt: publishedAt },
-        null,
         publishedAt
       )
     ).toEqual(
@@ -161,9 +155,11 @@ describe('publishMarineLicenceToPublicRegister', () => {
         _id: marineLicenceId,
         applicationReference: 'MLA/2026/10002',
         projectName: 'Marine Draft',
-        updatedAt: new Date('2026-12-08T09:05:00.000Z')
+        updatedAt: new Date('2026-12-08T09:05:00.000Z'),
+        consultationRequests: [
+          { consultationStartDate: '2026-12-08T09:00:00.000Z' }
+        ]
       },
-      consultationStartDate: '2026-12-08T09:00:00.000Z',
       publishedAt: new Date('2026-12-08T09:05:00.000Z')
     })
 
@@ -236,5 +232,24 @@ describe('publishMarineLicenceToPublicRegister', () => {
       'Failed to publish public register event for MLA/2026/10002'
     )
     expect(logger.info).not.toHaveBeenCalled()
+  })
+})
+
+describe('getPublicRegisterClosingDate', () => {
+  it('returns 21 days after the earliest consultation start date', () => {
+    expect(
+      getPublicRegisterClosingDate([
+        { consultationStartDate: '2026-12-10T09:00:00.000Z' },
+        { consultationStartDate: '2026-12-01T09:00:00.000Z' }
+      ])
+    ).toBe('2026-12-22T00:00:00.000Z')
+  })
+
+  it.each([
+    ['no consultation requests', undefined],
+    ['an empty list', []],
+    ['no start dates', [{ consultationStartDate: null }]]
+  ])('returns null for %s', (_, consultationRequests) => {
+    expect(getPublicRegisterClosingDate(consultationRequests)).toBeNull()
   })
 })

@@ -347,8 +347,25 @@ describe('MarineLicenceService', () => {
       expect(result).toEqual({
         ...publishedLicence,
         status: MARINE_LICENCE_STATUS.SUBMITTED,
+        closingDate: null,
         whoMarineLicenceIsFor: 'Dave Barnett'
       })
+    })
+
+    it('should return the public register closing date from the consultation requests', async () => {
+      const marineLicenceService = createServiceByReference({
+        ...publishedLicence,
+        consultationRequests: [
+          { consultationStartDate: '2026-12-01T09:00:00.000Z' }
+        ]
+      })
+
+      const result =
+        await marineLicenceService.getPublicMarineLicenceByReference(
+          applicationReference
+        )
+
+      expect(result.closingDate).toBe('2026-12-22T00:00:00.000Z')
     })
 
     it.each([

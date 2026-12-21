@@ -11,6 +11,7 @@ import {
 } from '../../constants/marine-licence.js'
 import { notAuthorisedMessage } from '../../../shared/constants/errors.js'
 import { hydrateMarinePlanPolicies } from '../helpers/marine-plan-policies/hydrate-marine-plan-policies.js'
+import { getPublicRegisterClosingDate } from '../helpers/publish-public-register-event.js'
 
 export class MarineLicenceService {
   constructor({ db, logger }) {
@@ -135,6 +136,10 @@ export class MarineLicenceService {
 
       // The public sees Submitted while the applicant has an open task.
       marineLicence.status = MARINE_LICENCE_STATUS.SUBMITTED
+
+      marineLicence.closingDate = getPublicRegisterClosingDate(
+        marineLicence.consultationRequests
+      )
 
       marineLicence.whoMarineLicenceIsFor =
         await this.#getWhoMarineLicenceIsFor(marineLicence)
