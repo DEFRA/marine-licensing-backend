@@ -7,7 +7,7 @@ import {
   MAS_EVENT_ACTION
 } from '../../../constants/marine-licence.js'
 import { sendConsultationRequestEmail } from './send-consultation-request-email.js'
-import { publishMarineLicenceToPublicRegister } from './publish-to-public-register.js'
+import { publishMarineLicenceToPublicRegister } from '../publish-public-register-event.js'
 import { getClosingDate } from '../consultations.js'
 
 const getConsultationStatus = (consultationType) =>

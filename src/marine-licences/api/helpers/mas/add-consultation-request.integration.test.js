@@ -5,7 +5,7 @@ import {
 } from '../../../../../tests/test-helpers.js'
 import { addConsultationRequest } from './add-consultation-request.js'
 import { sendConsultationRequestEmail } from './send-consultation-request-email.js'
-import { publishMarineLicenceToPublicRegister } from './publish-to-public-register.js'
+import { publishMarineLicenceToPublicRegister } from '../publish-public-register-event.js'
 import { getClosingDate } from '../consultations.js'
 import {
   mockMasApplicationReference,
@@ -16,7 +16,7 @@ vi.mock('./send-consultation-request-email.js', () => ({
   sendConsultationRequestEmail: vi.fn()
 }))
 
-vi.mock('./publish-to-public-register.js', () => ({
+vi.mock('../publish-public-register-event.js', () => ({
   publishMarineLicenceToPublicRegister: vi.fn()
 }))
 

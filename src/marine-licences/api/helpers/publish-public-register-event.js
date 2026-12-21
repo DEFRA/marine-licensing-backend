@@ -1,11 +1,10 @@
 import { addDays } from 'date-fns'
-import { config } from '../../../../config.js'
-import {
-  PUBLIC_REGISTER_EVENT_TYPE_SUBMITTED,
-  publishPublicRegisterEvent
-} from '../../../../exemptions/api/helpers/publish-public-register-event.js'
+import { config } from '../../../config.js'
+import { publishMessage } from '../../../shared/common/helpers/sns/sns-client.js'
+import { structureErrorForECS } from '../../../shared/common/helpers/logging/logger.js'
 
 export const PUBLIC_REGISTER_APPLICATION_TYPE_MARINE_LICENCE = 'marine-licence'
+const PUBLIC_REGISTER_EVENT_TYPE_SUBMITTED = 'submitted'
 
 export const PUBLIC_REGISTER_CONSULTATION_DAYS = 21
 
@@ -36,10 +35,10 @@ export const buildMarineLicencePublicRegisterPayload = (
   consultationClosingDate,
   publishedAt
 ) => ({
-  applicationType: PUBLIC_REGISTER_APPLICATION_TYPE_MARINE_LICENCE,
+  recordType: PUBLIC_REGISTER_APPLICATION_TYPE_MARINE_LICENCE,
   eventType: PUBLIC_REGISTER_EVENT_TYPE_SUBMITTED,
-  applicationId: marineLicence._id.toString(),
-  applicationReference: marineLicence.applicationReference,
+  recordId: marineLicence._id.toString(),
+  recordReference: marineLicence.applicationReference,
   projectName: marineLicence.projectName,
   marinePlanAreas: marineLicence.marinePlanAreas ?? [],
   activities: getActivities(marineLicence),
@@ -57,12 +56,36 @@ export const publishMarineLicenceToPublicRegister = async ({
     return
   }
 
-  await publishPublicRegisterEvent({
-    ...buildMarineLicencePublicRegisterPayload(
-      marineLicence,
-      consultationClosingDate,
-      publishedAt
-    ),
-    logger
-  })
+  const message = buildMarineLicencePublicRegisterPayload(
+    marineLicence,
+    consultationClosingDate,
+    publishedAt
+  )
+
+  // Failures are logged, not thrown: publishing must not fail the consultation.
+  try {
+    await publishMessage(
+      config.get('publicRegister.snsTopicArn'),
+      JSON.stringify(message),
+      {
+        recordType: { DataType: 'String', StringValue: message.recordType },
+        eventType: { DataType: 'String', StringValue: message.eventType }
+      }
+    )
+    logger.info(
+      {
+        event: {
+          action: 'public-register-publish',
+          outcome: 'success',
+          reference: message.recordId
+        }
+      },
+      `Published public register ${message.eventType} event for ${message.recordReference}`
+    )
+  } catch (error) {
+    logger.error(
+      structureErrorForECS(error),
+      `Failed to publish public register event for ${message.recordReference}`
+    )
+  }
 }
