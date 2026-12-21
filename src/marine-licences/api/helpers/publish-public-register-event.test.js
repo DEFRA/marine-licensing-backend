@@ -43,14 +43,14 @@ describe('buildMarineLicencePublicRegisterPayload', () => {
       }
     ]
   }
-  const consultationClosingDate = '2026-12-29T00:00:00.000Z'
+  const consultationStartDate = '2026-12-08T09:00:00.000Z'
   const publishedAt = new Date('2026-12-08T09:05:00.000Z')
 
-  it('builds the public register payload, closing 21 days after the consultation', () => {
+  it('builds the public register payload, closing 21 days after the consultation started', () => {
     expect(
       buildMarineLicencePublicRegisterPayload(
         marineLicence,
-        consultationClosingDate,
+        consultationStartDate,
         publishedAt
       )
     ).toEqual({
@@ -64,7 +64,7 @@ describe('buildMarineLicencePublicRegisterPayload', () => {
         'Construction of new marine works',
         'One off first time removal'
       ],
-      closingDate: '2027-01-19T00:00:00.000Z',
+      closingDate: '2026-12-29T00:00:00.000Z',
       publishedDate: '2026-12-08T09:05:00.000Z',
       sourceUpdatedAt: '2026-12-07T15:30:00.000Z'
     })
@@ -85,20 +85,20 @@ describe('buildMarineLicencePublicRegisterPayload', () => {
     expect(
       buildMarineLicencePublicRegisterPayload(
         redacted,
-        consultationClosingDate,
+        consultationStartDate,
         publishedAt
       ).projectName
     ).toBe('Marine ***REDACTED***')
   })
 
-  it('keeps the closing date on the right day across the clocks going forward', () => {
+  it('counts from the London day the consultation started', () => {
     expect(
       buildMarineLicencePublicRegisterPayload(
         marineLicence,
-        '2027-03-20T00:00:00.000Z',
+        '2026-06-22T23:30:00.000Z',
         publishedAt
       ).closingDate
-    ).toBe('2027-04-10T00:00:00.000Z')
+    ).toBe('2026-07-14T00:00:00.000Z')
   })
 
   it('sends the caseworker redacted activity in place of the original', () => {
@@ -124,7 +124,7 @@ describe('buildMarineLicencePublicRegisterPayload', () => {
     expect(
       buildMarineLicencePublicRegisterPayload(
         redacted,
-        consultationClosingDate,
+        consultationStartDate,
         publishedAt
       ).activities
     ).toEqual([
@@ -163,7 +163,7 @@ describe('publishMarineLicenceToPublicRegister', () => {
         projectName: 'Marine Draft',
         updatedAt: new Date('2026-12-08T09:05:00.000Z')
       },
-      consultationClosingDate: '2026-12-29T00:00:00.000Z',
+      consultationStartDate: '2026-12-08T09:00:00.000Z',
       publishedAt: new Date('2026-12-08T09:05:00.000Z')
     })
 
@@ -191,7 +191,7 @@ describe('publishMarineLicenceToPublicRegister', () => {
         projectName: 'Marine Draft',
         marinePlanAreas: [],
         activities: [],
-        closingDate: '2027-01-19T00:00:00.000Z',
+        closingDate: '2026-12-29T00:00:00.000Z',
         publishedDate: '2026-12-08T09:05:00.000Z',
         sourceUpdatedAt: '2026-12-08T09:05:00.000Z'
       }),

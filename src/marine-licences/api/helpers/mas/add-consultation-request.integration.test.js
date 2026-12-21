@@ -101,7 +101,7 @@ describe('addConsultationRequest - integration tests', () => {
     expect(publishedMessages()).toEqual([
       expect.objectContaining({
         recordId: _id.toString(),
-        closingDate: '2026-11-03T00:00:00.000Z'
+        closingDate: '2026-10-13T00:00:00.000Z'
       })
     ])
   })

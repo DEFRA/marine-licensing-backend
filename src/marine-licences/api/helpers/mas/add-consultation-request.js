@@ -8,7 +8,6 @@ import {
 } from '../../../constants/marine-licence.js'
 import { sendConsultationRequestEmail } from './send-consultation-request-email.js'
 import { publishMarineLicenceToPublicRegister } from '../publish-public-register-event.js'
-import { getClosingDate } from '../consultations.js'
 
 const getConsultationStatus = (consultationType) =>
   consultationType ===
@@ -92,7 +91,7 @@ const publishToPublicRegister = async (
   db,
   logger,
   licence,
-  { consultationClosingDate, publishedAt }
+  { consultationStartDate, publishedAt }
 ) => {
   if (licence?.publicRegister?.withholdConsent !== 'no') {
     return
@@ -113,7 +112,7 @@ const publishToPublicRegister = async (
     await publishMarineLicenceToPublicRegister({
       logger,
       marineLicence: licence,
-      consultationClosingDate,
+      consultationStartDate,
       publishedAt
     })
   } catch (error) {
@@ -227,10 +226,7 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
     }
 
     await publishToPublicRegister(db, logger, result, {
-      consultationClosingDate: getClosingDate(
-        consultationStartDate,
-        daysToRespondForConsultees
-      ),
+      consultationStartDate,
       publishedAt: updatedAt
     })
   } catch (error) {

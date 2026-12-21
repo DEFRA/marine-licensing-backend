@@ -1,25 +1,12 @@
 import { config } from '../../../config.js'
 import { publishMessage } from '../../../shared/common/helpers/sns/sns-client.js'
 import { structureErrorForECS } from '../../../shared/common/helpers/logging/logger.js'
+import { getClosingDate } from './consultations.js'
 
 export const PUBLIC_REGISTER_APPLICATION_TYPE_MARINE_LICENCE = 'marine-licence'
 const PUBLIC_REGISTER_EVENT_TYPE_SUBMITTED = 'submitted'
 
 export const PUBLIC_REGISTER_CONSULTATION_DAYS = 21
-
-// The public register closes 21 days after the consultation does. The
-// consultation closing date is UTC midnight of the London day, so adding UTC
-// days keeps it on midnight whatever the process timezone.
-const getPublicRegisterClosingDate = (consultationClosingDate) => {
-  if (!consultationClosingDate) {
-    return null
-  }
-  const closingDate = new Date(consultationClosingDate)
-  closingDate.setUTCDate(
-    closingDate.getUTCDate() + PUBLIC_REGISTER_CONSULTATION_DAYS
-  )
-  return closingDate.toISOString()
-}
 
 // Unique activity labels across all sites, using any redaction in place of the original.
 const getActivities = ({ siteDetails = [], redactions }) => {
@@ -36,7 +23,7 @@ const getActivities = ({ siteDetails = [], redactions }) => {
 
 export const buildMarineLicencePublicRegisterPayload = (
   marineLicence,
-  consultationClosingDate,
+  consultationStartDate,
   publishedAt
 ) => ({
   recordType: PUBLIC_REGISTER_APPLICATION_TYPE_MARINE_LICENCE,
@@ -48,7 +35,10 @@ export const buildMarineLicencePublicRegisterPayload = (
     marineLicence.projectName,
   marinePlanAreas: marineLicence.marinePlanAreas ?? [],
   activities: getActivities(marineLicence),
-  closingDate: getPublicRegisterClosingDate(consultationClosingDate),
+  closingDate: getClosingDate(
+    consultationStartDate,
+    PUBLIC_REGISTER_CONSULTATION_DAYS
+  ),
   publishedDate: publishedAt.toISOString(),
   sourceUpdatedAt: marineLicence.updatedAt.toISOString()
 })
@@ -56,7 +46,7 @@ export const buildMarineLicencePublicRegisterPayload = (
 export const publishMarineLicenceToPublicRegister = async ({
   logger,
   marineLicence,
-  consultationClosingDate,
+  consultationStartDate,
   publishedAt
 }) => {
   if (!config.get('publicRegister.isSnsEnabled')) {
@@ -65,7 +55,7 @@ export const publishMarineLicenceToPublicRegister = async ({
 
   const message = buildMarineLicencePublicRegisterPayload(
     marineLicence,
-    consultationClosingDate,
+    consultationStartDate,
     publishedAt
   )
 
