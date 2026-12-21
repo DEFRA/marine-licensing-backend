@@ -1,7 +1,10 @@
 import { setupTestServer } from '../../../../tests/test-server.js'
 import { makeGetRequest } from '../../../../tests/server-requests.js'
 import { ObjectId } from 'mongodb'
-import { mockMarineLicence } from '../../models/test-fixtures.js'
+import {
+  mockMarineLicence,
+  mockPublishedMarineLicence
+} from '../../models/test-fixtures.js'
 import {
   MARINE_LICENCE_STATUS,
   MARINE_LICENCE_STATUS_LABEL
@@ -108,71 +111,13 @@ describe('Get marine licence - integration tests', async () => {
     expect(body.whoMarineLicenceIsFor).toBe('Dave Barnett')
   })
 
-  test('requested by a public user', async () => {
-    const publicId = new ObjectId()
-    const marineLicence = {
-      ...mockMarineLicence,
-      _id: publicId,
-      contactId: '9687cdd5-49e7-4508-b56c-08a4d02c43c2',
-      status: MARINE_LICENCE_STATUS.SUBMITTED,
-      organisation: null
-    }
-
-    await globalThis.mockMongo
-      .collection('marine-licences')
-      .insertOne(marineLicence)
-    mockDynamicsContactDetailsApi()
-
-    const { statusCode, body } = await makeGetRequest({
-      server: getServer(),
-      url: `/public/marine-licence/${publicId}`
-    })
-    expect(statusCode).toBe(200)
-
-    const { _id, preferredDates, ...rest } = marineLicence
-    expect(body).toEqual({
-      ...rest,
-      id: _id.toString(),
-      status: MARINE_LICENCE_STATUS_LABEL[marineLicence.status],
-      createdAt: marineLicence.createdAt.toISOString(),
-      updatedAt: marineLicence.updatedAt.toISOString(),
-      preferredDates,
-      whoMarineLicenceIsFor: 'Dave Barnett',
-      marinePlanPolicyJob: null,
-      marinePlanPolicies: [],
-      marinePlanPolicyResponses: {},
-      marinePlanPolicyResponseCount: 0,
-      marinePlanPolicySupportingDocuments: {
-        linkedDocuments: [],
-        unlinkedDocuments: [],
-        requiringDocuments: [],
-        documentsOutstanding: [],
-        status: 'NOT_REQUIRED'
-      },
-      siteDetailsDataComplete: false,
-      taskList: {
-        feeEstimate: 'INCOMPLETE',
-        harbourAuthority: 'INCOMPLETE',
-        invoicing: 'INCOMPLETE',
-        projectName: 'COMPLETED',
-        otherAuthorities: 'INCOMPLETE',
-        preferredDates: 'COMPLETED',
-        projectBackground: 'INCOMPLETE',
-        siteDetails: 'INCOMPLETE',
-        publicRegister: 'COMPLETED',
-        publicConsultation: 'INCOMPLETE',
-        waterFrameworkDirective: 'INCOMPLETE',
-        marinePlanPolicies: 'INCOMPLETE'
-      }
-    })
-  })
-
   test('shows a public user Submitted while action is required, without the application tasks', async () => {
     const actionRequiredId = new ObjectId()
 
     await globalThis.mockMongo.collection('marine-licences').insertOne({
-      ...mockMarineLicence,
+      ...mockPublishedMarineLicence,
       _id: actionRequiredId,
+      applicationReference: 'MLA/2026/10002',
       organisation: null,
       status: MARINE_LICENCE_STATUS.ACTION_REQUIRED,
       previousStatus: MARINE_LICENCE_STATUS.SUBMITTED,
@@ -189,7 +134,7 @@ describe('Get marine licence - integration tests', async () => {
 
     const { statusCode, body } = await makeGetRequest({
       server: getServer(),
-      url: `/public/marine-licence/${actionRequiredId}`
+      url: '/public/marine-licence/MLA-2026-10002'
     })
 
     expect(statusCode).toBe(200)
@@ -199,24 +144,37 @@ describe('Get marine licence - integration tests', async () => {
     expect(JSON.stringify(body)).not.toContain('Private')
   })
 
-  test('returns 403 when public user requests a non SUBMITTED marine licence', async () => {
-    const draftId = new ObjectId()
-    const marineLicence = {
+  test('public user can view a licence by reference only once consultation has started', async () => {
+    const licenceId = new ObjectId()
+    const url = '/public/marine-licence/MLA-2026-10001'
+
+    await globalThis.mockMongo.collection('marine-licences').insertOne({
       ...mockMarineLicence,
-      _id: draftId,
-      status: MARINE_LICENCE_STATUS.DRAFT
-    }
+      _id: licenceId,
+      applicationReference: 'MLA/2026/10001',
+      contactId: '9687cdd5-49e7-4508-b56c-08a4d02c43c2',
+      status: MARINE_LICENCE_STATUS.SUBMITTED,
+      organisation: null
+    })
+    mockDynamicsContactDetailsApi()
+
+    const beforeConsultation = await getServer().inject({ method: 'GET', url })
+    expect(beforeConsultation.statusCode).toBe(403)
 
     await globalThis.mockMongo
       .collection('marine-licences')
-      .insertOne(marineLicence)
+      .updateOne(
+        { _id: licenceId },
+        { $set: { publicRegisterSubmitted: true } }
+      )
 
-    const server = getServer()
-    const response = await server.inject({
-      method: 'GET',
-      url: `/public/marine-licence/${draftId}`
+    const { statusCode, body } = await makeGetRequest({
+      server: getServer(),
+      url
     })
-
-    expect(response.statusCode).toBe(403)
+    expect(statusCode).toBe(200)
+    expect(body.id).toBe(licenceId.toString())
+    expect(body.whoMarineLicenceIsFor).toBe('Dave Barnett')
+    expect(body).not.toHaveProperty('applicationTasks')
   })
 })

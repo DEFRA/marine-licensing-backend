@@ -1,7 +1,10 @@
 import { createProjectNameController } from './controllers/create-project-name.js'
 import { updateProjectNameController } from './controllers/update-project-name.js'
 import { getMarineLicenceController } from './controllers/get-marine-licence.js'
-import { getMarineLicenceByApplicationReferenceController } from './controllers/get-marine-licence-by-application-reference.js'
+import {
+  getMarineLicenceByApplicationReferenceController,
+  getPublicMarineLicenceByApplicationReferenceController
+} from './controllers/get-marine-licence-by-application-reference.js'
 import { getConsultationsController } from './controllers/consultations/get-consultations.js'
 import { getConsultationController } from './controllers/consultations/get-consultation.js'
 import { getConsultationMarineLicenceController } from './controllers/consultations/get-consultation-marine-licence.js'
@@ -59,13 +62,13 @@ export const marineLicenceFrontendRoutes = [
   },
   {
     method: 'GET',
-    path: '/public/marine-licence/{id}',
-    ...getMarineLicenceController({ requiresAuth: false })
+    path: '/marine-licence/applicationReference/{applicationReference}',
+    ...getMarineLicenceByApplicationReferenceController
   },
   {
     method: 'GET',
-    path: '/marine-licence/applicationReference/{applicationReference}',
-    ...getMarineLicenceByApplicationReferenceController
+    path: '/public/marine-licence/{applicationReference}',
+    ...getPublicMarineLicenceByApplicationReferenceController
   },
   {
     method: 'POST',
