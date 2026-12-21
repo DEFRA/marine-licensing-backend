@@ -34,11 +34,20 @@ describe('PATCH /marine-licence/update-consultation-request - integration tests'
       .collection(collectionMarineLicences)
       .findOne({ _id: marineLicenceId })
 
+  const responded = {
+    consultationStatus: MAS_CONSULTATION_STATUS.RESPONDED,
+    response,
+    respondedBy: { contactId, name: 'Jordan Lee' },
+    respondedAt: expect.any(Date)
+  }
+
   const updateConsultationRequest = ({ role = 'Consultee:3' } = {}) =>
     makePatchRequest({
       server: getServer(),
       url: '/marine-licence/update-consultation-request',
       contactId,
+      firstName: 'Jordan',
+      lastName: 'Lee',
       payload: { id: marineLicenceId.toString(), response },
       relationships: [
         `${relationshipId}:${consulteeOrgId}:Consultee Org:0:Employee:0`
@@ -80,11 +89,7 @@ describe('PATCH /marine-licence/update-consultation-request - integration tests'
         daysToRespondForConsultees: 21,
         consultees: [
           consultee(otherOrgId),
-          {
-            ...consultee(consulteeOrgId),
-            consultationStatus: 'RESPONDED',
-            response
-          }
+          { ...consultee(consulteeOrgId), ...responded }
         ]
       }
     ])
@@ -93,6 +98,8 @@ describe('PATCH /marine-licence/update-consultation-request - integration tests'
       requestedAt.getTime()
     )
     expect(updated.updatedAt.getTime()).toBeLessThanOrEqual(Date.now())
+    const { respondedAt } = updated.consultationRequests[1].consultees[1]
+    expect(respondedAt.getTime()).toBeGreaterThanOrEqual(requestedAt.getTime())
   })
 
   test('unassigns the consultation for the users organisation only', async () => {
@@ -116,11 +123,7 @@ describe('PATCH /marine-licence/update-consultation-request - integration tests'
 
     expect(consultees).toEqual([
       { ...consultee(otherOrgId), assignedTo: otherAssignee },
-      {
-        ...consultee(consulteeOrgId),
-        consultationStatus: MAS_CONSULTATION_STATUS.RESPONDED,
-        response
-      }
+      { ...consultee(consulteeOrgId), ...responded }
     ])
   })
 
@@ -146,7 +149,7 @@ describe('PATCH /marine-licence/update-consultation-request - integration tests'
     }
     await seedMarineLicence([
       {
-        consultationStartDate: '2026-03-01T00:00:00.000Z',
+        consultationStartDate: new Date().toISOString(),
         daysToRespondForConsultees: 21,
         consultees: [consultee(otherOrgId), notified]
       }
@@ -160,12 +163,33 @@ describe('PATCH /marine-licence/update-consultation-request - integration tests'
 
     expect(updated.consultationRequests[0].consultees).toEqual([
       consultee(otherOrgId),
+      { ...notified, ...responded }
+    ])
+  })
+
+  test('returns 409 and leaves the consultee unchanged when an application notification has closed', async () => {
+    const notified = {
+      ...consultee(consulteeOrgId),
+      consultationType: 'APPLICATION_NOTIFICATION',
+      consultationStatus: MAS_CONSULTATION_STATUS.NO_RESPONSE_NEEDED
+    }
+    await seedMarineLicence([
       {
-        ...notified,
-        consultationStatus: MAS_CONSULTATION_STATUS.RESPONDED,
-        response
+        consultationStartDate: '2026-03-01T00:00:00.000Z',
+        daysToRespondForConsultees: 21,
+        consultees: [notified]
       }
     ])
+
+    const { statusCode, body } = await updateConsultationRequest()
+
+    expect(statusCode).toBe(409)
+    expect(body.message).toBe(
+      `Consultation in Marine Licence ${marineLicenceId} is closed`
+    )
+    expect(
+      (await findMarineLicence()).consultationRequests[0].consultees
+    ).toEqual([notified])
   })
 
   test('returns 409 and leaves the consultee unchanged when it has already responded', async () => {

@@ -3,6 +3,9 @@ import { StatusCodes } from 'http-status-codes'
 import { ObjectId } from 'mongodb'
 import { collectionMarineLicences } from '../../../../shared/common/constants/db-collections.js'
 import { getConsulteeOrganisationIdFromAuthToken } from '../../../../shared/helpers/is-consultee-user.js'
+import { getContactId } from '../../../../shared/helpers/get-contact-id.js'
+import { getUserName } from '../../../../shared/helpers/get-user-name.js'
+import { isClosedConsultation } from '../../helpers/consultation-filter.js'
 import { updateConsultationRequestSchema } from '../../../models/consultation-request.js'
 import {
   MAS_CONSULTATION_STATUS,
@@ -26,11 +29,44 @@ const alreadyRespondedError = (id) =>
     `Consultation in Marine Licence ${id} has already been responded to`
   )
 
+const closedError = (id) =>
+  Boom.conflict(`Consultation in Marine Licence ${id} is closed`)
+
+const findOrganisationConsultation = (marineLicence, organisationId) => {
+  const isOrganisation = (consultee) =>
+    consultee.organisationId === organisationId
+  const { consultationRequests } = marineLicence
+  const consultationRequestIndex = consultationRequests.findIndex(
+    ({ consultees }) => consultees.some(isOrganisation)
+  )
+  const consultationRequest = consultationRequests[consultationRequestIndex]
+
+  return {
+    consultationRequestIndex,
+    consultation: {
+      ...consultationRequest,
+      ...consultationRequest.consultees.find(isOrganisation)
+    }
+  }
+}
+
+const assertCanRespond = (consultation, id) => {
+  if (
+    !RESPONDABLE_CONSULTATION_STATUSES.includes(consultation.consultationStatus)
+  ) {
+    throw alreadyRespondedError(id)
+  }
+
+  if (isClosedConsultation(consultation, new Date())) {
+    throw closedError(id)
+  }
+}
+
 const updateConsultee = async (
   request,
   { organisationId, consultationRequestIndex, marineLicenceId }
 ) => {
-  const { payload, db } = request
+  const { payload, db, auth } = request
   const { id, response, updatedAt, updatedBy } = payload
 
   const marineLicences = db.collection(collectionMarineLicences)
@@ -52,6 +88,11 @@ const updateConsultee = async (
         [`${consulteeToUpdate}.$[consultee].response`]: response,
         [`${consulteeToUpdate}.$[consultee].consultationStatus`]:
           MAS_CONSULTATION_STATUS.RESPONDED,
+        [`${consulteeToUpdate}.$[consultee].respondedBy`]: {
+          contactId: getContactId(auth),
+          name: getUserName(auth)
+        },
+        [`${consulteeToUpdate}.$[consultee].respondedAt`]: new Date(),
         updatedAt,
         updatedBy
       },
@@ -141,20 +182,10 @@ export const updateConsultationRequestController = {
         throw Boom.notFound(`Consultation not found in Marine Licence ${id}`)
       }
 
-      const isOrganisation = (consultee) =>
-        consultee.organisationId === organisationId
-      const { consultationRequests } = marineLicence
-      const consultationRequestIndex = consultationRequests.findIndex(
-        ({ consultees }) => consultees.some(isOrganisation)
-      )
-      const { consultationStatus } =
-        consultationRequests[consultationRequestIndex].consultees.find(
-          isOrganisation
-        )
+      const { consultationRequestIndex, consultation } =
+        findOrganisationConsultation(marineLicence, organisationId)
 
-      if (!RESPONDABLE_CONSULTATION_STATUSES.includes(consultationStatus)) {
-        throw alreadyRespondedError(id)
-      }
+      assertCanRespond(consultation, id)
 
       await updateConsultee(request, {
         organisationId,

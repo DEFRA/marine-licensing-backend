@@ -6,6 +6,7 @@ import { collectionMarineLicences } from '../../../../shared/common/constants/db
 import { getMarineLicence } from '../../../models/get-marine-licence.js'
 import { findConsultations } from '../../helpers/find-consultations.js'
 import { getWhoMarineLicenceIsFor } from '../../helpers/get-who-marine-licence-is-for.js'
+import { isClosedConsultation } from '../../helpers/consultation-filter.js'
 
 const getApplicationDetails = async (db, _id) => {
   const marineLicence = await db.collection(collectionMarineLicences).findOne(
@@ -50,7 +51,13 @@ export const getConsultationController = {
     return h
       .response({
         message: 'success',
-        value: { consultation: { ...consultation, ...applicationDetails } }
+        value: {
+          consultation: {
+            ...consultation,
+            ...applicationDetails,
+            isClosed: isClosedConsultation(consultation, new Date())
+          }
+        }
       })
       .code(StatusCodes.OK)
   }

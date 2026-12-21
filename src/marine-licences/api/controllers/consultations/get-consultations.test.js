@@ -4,13 +4,15 @@ import { randomUUID } from 'node:crypto'
 import { getConsultationsController } from './get-consultations.js'
 import {
   CONSULTATION_FILTER_SHOW,
+  CONSULTATION_VIEW,
   MAS_CONSULTATION_APPLICATION_TYPES,
   MAS_CONSULTATION_STATUS
 } from '../../../constants/marine-licence.js'
 
 const { REQUEST_FOR_ADVICE, APPLICATION_NOTIFICATION } =
   MAS_CONSULTATION_APPLICATION_TYPES
-const { RESPONSE_NEEDED, NO_RESPONSE_NEEDED } = MAS_CONSULTATION_STATUS
+const { RESPONSE_NEEDED, NO_RESPONSE_NEEDED, RESPONDED } =
+  MAS_CONSULTATION_STATUS
 const { ASSIGNED_TO_SOMEONE_ELSE } = CONSULTATION_FILTER_SHOW
 
 const NOW = new Date('2026-11-20T10:00:00.000Z')
@@ -172,9 +174,35 @@ describe('getConsultationsController', () => {
       'MLA/2026/10005'
     ])
     expect(value.openCount).toBe(5)
+    expect(value.closedCount).toBe(1)
     expect(value.assignees).toEqual([samId, alexId])
     expect(row(value, 'MLA/2026/10001').assignedTo).toBe(contactId)
     expect(row(value, 'MLA/2026/10004')).not.toHaveProperty('assignedTo')
+  })
+
+  test('returns only closed consultations for the closed view, ignoring filters', async () => {
+    const value = await getConsultations(
+      [
+        ...mixedLicences(),
+        licence('MLA/2026/10008', [
+          consultationRequest([
+            consultee(consulteeOrgId, {
+              consultationType: REQUEST_FOR_ADVICE,
+              consultationStatus: RESPONDED
+            })
+          ])
+        ])
+      ],
+      { view: CONSULTATION_VIEW.CLOSED, type: [APPLICATION_NOTIFICATION] }
+    )
+
+    expect(references(value)).toEqual(['MLA/2026/10006', 'MLA/2026/10008'])
+    expect(value).toMatchObject({
+      openCount: 5,
+      closedCount: 2,
+      assignees: [],
+      appliedFilters: {}
+    })
   })
 
   test('does not match a type held by another organisation on the same licence', async () => {

@@ -5,6 +5,7 @@ import {
 } from '../../constants/marine-licence.js'
 import {
   applyAssigneeList,
+  isClosedConsultation,
   isOpenConsultation,
   matchesConsultationFilters
 } from './consultation-filter.js'
@@ -77,6 +78,48 @@ describe('isOpenConsultation', () => {
       ).toBe(expected)
     }
   )
+})
+
+describe('isClosedConsultation', () => {
+  const { RESPONDED, RESPONSE_NEEDED, NO_RESPONSE_NEEDED } =
+    MAS_CONSULTATION_STATUS
+  const PAST_START = '2026-11-01T09:00:00.000Z'
+  const TODAY_CLOSING_START = '2026-11-06T09:00:00.000Z'
+
+  test.each([
+    [REQUEST_FOR_ADVICE, RESPONDED, undefined, true],
+    [REQUEST_FOR_ADVICE, RESPONDED, PAST_START, true],
+    [APPLICATION_NOTIFICATION, RESPONDED, undefined, true],
+    [APPLICATION_NOTIFICATION, NO_RESPONSE_NEEDED, PAST_START, true],
+    [APPLICATION_NOTIFICATION, NO_RESPONSE_NEEDED, TODAY_CLOSING_START, false],
+    [APPLICATION_NOTIFICATION, NO_RESPONSE_NEEDED, undefined, false],
+    [REQUEST_FOR_ADVICE, RESPONSE_NEEDED, PAST_START, false],
+    [REQUEST_FOR_ADVICE, RESPONSE_NEEDED, undefined, false]
+  ])(
+    '%s with status %s starting %s: closed is %s',
+    (consultationType, consultationStatus, consultationStartDate, expected) => {
+      const row = consultation({
+        consultationType,
+        consultationStatus,
+        ...(consultationStartDate && { consultationStartDate })
+      })
+
+      expect(isClosedConsultation(row, NOW)).toBe(expected)
+    }
+  )
+
+  test('is not closed without a closing date', () => {
+    expect(
+      isClosedConsultation(
+        consultation({
+          consultationType: APPLICATION_NOTIFICATION,
+          consultationStatus: NO_RESPONSE_NEEDED,
+          daysToRespondForConsultees: undefined
+        }),
+        NOW
+      )
+    ).toBe(false)
+  })
 })
 
 describe('matchesConsultationFilters', () => {

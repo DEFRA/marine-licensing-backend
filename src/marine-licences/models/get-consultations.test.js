@@ -1,5 +1,6 @@
 import {
   CONSULTATION_FILTER_SHOW,
+  CONSULTATION_VIEW,
   MAS_CONSULTATION_APPLICATION_TYPES,
   MAS_CONSULTATION_STATUS
 } from '../constants/marine-licence.js'
@@ -27,6 +28,7 @@ describe('getConsultations schema', () => {
 
     expect(error).toBeUndefined()
     expect(value).toEqual({
+      view: CONSULTATION_VIEW.OPEN,
       show: CONSULTATION_FILTER_SHOW.ASSIGNED_TO_SOMEONE_ELSE,
       assignee: [ASSIGNEE_ID],
       type: [MAS_CONSULTATION_APPLICATION_TYPES.REQUEST_FOR_ADVICE],
@@ -35,7 +37,12 @@ describe('getConsultations schema', () => {
     })
   })
 
+  test.each(Object.values(CONSULTATION_VIEW))('accepts view %s', (view) => {
+    expect(getConsultations.validate({ view }).value).toEqual({ view })
+  })
+
   test.each([
+    ['an unknown view', { view: 'missed' }],
     ['an unknown show value', { show: 'everyone' }],
     ['an unknown type', { type: ['OTHER'] }],
     ['an unknown area', { area: ['Atlantis'] }],
