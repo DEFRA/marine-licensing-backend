@@ -185,6 +185,16 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
         'consultationRequests.sourceMessageId': id
       })
     }
+
+    if (
+      result?.publicRegister?.withholdConsent === 'no' &&
+      !result.publicRegisterSubmitted
+    ) {
+      await marineLicences.updateOne(
+        { _id: result._id },
+        { $set: { publicRegisterSubmitted: true } }
+      )
+    }
   } catch (error) {
     logger.error(
       structureErrorForECS(error),
