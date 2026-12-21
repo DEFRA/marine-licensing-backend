@@ -1,11 +1,7 @@
 import { ObjectId } from 'mongodb'
 import Boom from '@hapi/boom'
-import { batchGetContactNames } from '../../../shared/common/helpers/dynamics/get-contact-details.js'
 import { StatusCodes } from 'http-status-codes'
-import {
-  batchGetContactNames,
-  getContactNameById
-} from '../../../shared/common/helpers/dynamics/get-contact-details.js'
+import { batchGetContactNames } from '../../../shared/common/helpers/dynamics/get-contact-details.js'
 import {
   MARINE_LICENCE_STATUS,
   MARINE_LICENCE_SUBMITTED_STATUSES
@@ -132,7 +128,7 @@ export class MarineLicenceService {
       marineLicence.status = MARINE_LICENCE_STATUS.SUBMITTED
 
       marineLicence.whoMarineLicenceIsFor =
-        await this.#getWhoMarineLicenceIsFor(marineLicence)
+        await getWhoMarineLicenceIsFor(marineLicence)
 
       return marineLicence
     } catch (error) {
