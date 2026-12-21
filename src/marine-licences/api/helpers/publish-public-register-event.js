@@ -1,4 +1,3 @@
-import { addDays } from 'date-fns'
 import { config } from '../../../config.js'
 import { publishMessage } from '../../../shared/common/helpers/sns/sns-client.js'
 import { structureErrorForECS } from '../../../shared/common/helpers/logging/logger.js'
@@ -8,14 +7,19 @@ const PUBLIC_REGISTER_EVENT_TYPE_SUBMITTED = 'submitted'
 
 export const PUBLIC_REGISTER_CONSULTATION_DAYS = 21
 
-// The public register closes 21 days after the consultation does.
-const getPublicRegisterClosingDate = (consultationClosingDate) =>
-  consultationClosingDate
-    ? addDays(
-        new Date(consultationClosingDate),
-        PUBLIC_REGISTER_CONSULTATION_DAYS
-      ).toISOString()
-    : null
+// The public register closes 21 days after the consultation does. The
+// consultation closing date is UTC midnight of the London day, so adding UTC
+// days keeps it on midnight whatever the process timezone.
+const getPublicRegisterClosingDate = (consultationClosingDate) => {
+  if (!consultationClosingDate) {
+    return null
+  }
+  const closingDate = new Date(consultationClosingDate)
+  closingDate.setUTCDate(
+    closingDate.getUTCDate() + PUBLIC_REGISTER_CONSULTATION_DAYS
+  )
+  return closingDate.toISOString()
+}
 
 // Unique activity labels across all sites, using any redaction in place of the original.
 const getActivities = ({ siteDetails = [], redactions }) => {
@@ -39,11 +43,14 @@ export const buildMarineLicencePublicRegisterPayload = (
   eventType: PUBLIC_REGISTER_EVENT_TYPE_SUBMITTED,
   recordId: marineLicence._id.toString(),
   recordReference: marineLicence.applicationReference,
-  projectName: marineLicence.projectName,
+  projectName:
+    marineLicence.redactions?.projectName?.redactedText ??
+    marineLicence.projectName,
   marinePlanAreas: marineLicence.marinePlanAreas ?? [],
   activities: getActivities(marineLicence),
   closingDate: getPublicRegisterClosingDate(consultationClosingDate),
-  publishedDate: publishedAt.toISOString()
+  publishedDate: publishedAt.toISOString(),
+  sourceUpdatedAt: marineLicence.updatedAt.toISOString()
 })
 
 export const publishMarineLicenceToPublicRegister = async ({
@@ -62,7 +69,6 @@ export const publishMarineLicenceToPublicRegister = async ({
     publishedAt
   )
 
-  // Failures are logged, not thrown: publishing must not fail the consultation.
   try {
     await publishMessage(
       config.get('publicRegister.snsTopicArn'),

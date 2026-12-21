@@ -27,6 +27,7 @@ describe('buildMarineLicencePublicRegisterPayload', () => {
     applicationReference: 'MLA/2026/10002',
     projectName: 'Marine Draft',
     marinePlanAreas: ['South Inshore'],
+    updatedAt: new Date('2026-12-07T15:30:00.000Z'),
     siteDetails: [
       {
         activityDetails: [
@@ -64,8 +65,40 @@ describe('buildMarineLicencePublicRegisterPayload', () => {
         'One off first time removal'
       ],
       closingDate: '2027-01-19T00:00:00.000Z',
-      publishedDate: '2026-12-08T09:05:00.000Z'
+      publishedDate: '2026-12-08T09:05:00.000Z',
+      sourceUpdatedAt: '2026-12-07T15:30:00.000Z'
     })
+  })
+
+  it('sends the caseworker redacted project name in place of the original', () => {
+    const redacted = {
+      ...marineLicence,
+      redactions: {
+        projectName: {
+          redactedAt: new Date('2026-12-01T12:00:00.000Z'),
+          redactedBy: 'caseworker-oid',
+          redactedText: 'Marine ***REDACTED***'
+        }
+      }
+    }
+
+    expect(
+      buildMarineLicencePublicRegisterPayload(
+        redacted,
+        consultationClosingDate,
+        publishedAt
+      ).projectName
+    ).toBe('Marine ***REDACTED***')
+  })
+
+  it('keeps the closing date on the right day across the clocks going forward', () => {
+    expect(
+      buildMarineLicencePublicRegisterPayload(
+        marineLicence,
+        '2027-03-20T00:00:00.000Z',
+        publishedAt
+      ).closingDate
+    ).toBe('2027-04-10T00:00:00.000Z')
   })
 
   it('sends the caseworker redacted activity in place of the original', () => {
@@ -104,7 +137,7 @@ describe('buildMarineLicencePublicRegisterPayload', () => {
   it('sends no closing date, plan areas or activities when there are none', () => {
     expect(
       buildMarineLicencePublicRegisterPayload(
-        { _id: marineLicenceId },
+        { _id: marineLicenceId, updatedAt: publishedAt },
         null,
         publishedAt
       )
@@ -127,7 +160,8 @@ describe('publishMarineLicenceToPublicRegister', () => {
       marineLicence: {
         _id: marineLicenceId,
         applicationReference: 'MLA/2026/10002',
-        projectName: 'Marine Draft'
+        projectName: 'Marine Draft',
+        updatedAt: new Date('2026-12-08T09:05:00.000Z')
       },
       consultationClosingDate: '2026-12-29T00:00:00.000Z',
       publishedAt: new Date('2026-12-08T09:05:00.000Z')
@@ -158,7 +192,8 @@ describe('publishMarineLicenceToPublicRegister', () => {
         marinePlanAreas: [],
         activities: [],
         closingDate: '2027-01-19T00:00:00.000Z',
-        publishedDate: '2026-12-08T09:05:00.000Z'
+        publishedDate: '2026-12-08T09:05:00.000Z',
+        sourceUpdatedAt: '2026-12-08T09:05:00.000Z'
       }),
       {
         recordType: { DataType: 'String', StringValue: 'marine-licence' },
