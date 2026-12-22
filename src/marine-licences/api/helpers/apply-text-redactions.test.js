@@ -90,6 +90,20 @@ describe('applyTextRedactions', () => {
     })
   })
 
+  test('ignores redactions for fields the licence does not have', () => {
+    const marineLicence = {
+      siteDetails: [{ siteName: 'Site A' }],
+      redactions: {
+        projectName: redaction('***REDACTED***'),
+        siteDetails: { 1: { siteName: redaction('***REDACTED***') } }
+      }
+    }
+
+    expect(applyTextRedactions(marineLicence)).toEqual({
+      siteDetails: [{ siteName: 'Site A' }]
+    })
+  })
+
   test('leaves withheld fields to the caller', () => {
     const marineLicence = {
       siteDetails: [{ siteName: 'Site A', withholdLocation: undefined }],

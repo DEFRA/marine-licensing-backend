@@ -1,3 +1,4 @@
+import { applyTextRedactions } from './apply-text-redactions.js'
 import { buildMarineLicenceResponse } from './build-marine-licence-response.js'
 
 export const buildConsultationMarineLicenceResponse = (
@@ -5,7 +6,10 @@ export const buildConsultationMarineLicenceResponse = (
   request,
   organisationId
 ) => ({
-  ...buildMarineLicenceResponse(marineLicence, request),
+  ...applyTextRedactions({
+    ...buildMarineLicenceResponse(marineLicence, request),
+    redactions: marineLicence.redactions
+  }),
   consultationRequests: (marineLicence.consultationRequests ?? [])
     .map((consultationRequest) => ({
       ...consultationRequest,

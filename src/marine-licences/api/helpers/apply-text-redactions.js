@@ -11,6 +11,10 @@ const overlayRedactions = (value, redactions) => {
   const result = Array.isArray(value) ? [...value] : { ...value }
 
   for (const [key, redaction] of Object.entries(redactions)) {
+    if (!(key in value)) {
+      continue
+    }
+
     if (isTextRedaction(redaction)) {
       result[key] = redaction.redactedText
     } else if (isObject(redaction) && !('withhold' in redaction)) {
