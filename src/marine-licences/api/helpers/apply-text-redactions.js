@@ -15,14 +15,22 @@ const overlayRedactions = (value, redactions) => {
       continue
     }
 
-    if (isTextRedaction(redaction)) {
-      result[key] = redaction.redactedText
-    } else if (isObject(redaction) && !('withhold' in redaction)) {
-      result[key] = overlayRedactions(value[key], redaction)
-    }
+    result[key] = redactValue(value[key], redaction)
   }
 
   return result
+}
+
+const redactValue = (value, redaction) => {
+  if (isTextRedaction(redaction)) {
+    return redaction.redactedText
+  }
+
+  if (isObject(redaction) && !('withhold' in redaction)) {
+    return overlayRedactions(value, redaction)
+  }
+
+  return value
 }
 
 // Redactions mirror the licence's own shape (see buildFieldPath), so each
