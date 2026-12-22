@@ -1,5 +1,6 @@
 import { collectionMarineLicences } from '../../../shared/common/constants/db-collections.js'
 import { getClosingDate } from './consultations.js'
+import { applyTextRedactions } from './apply-text-redactions.js'
 
 const toConsultation = (
   { _id, projectName, applicationReference, marinePlanAreas },
@@ -36,13 +37,14 @@ export const findConsultations = async (db, organisationId, filter = {}) => {
           projectName: 1,
           applicationReference: 1,
           marinePlanAreas: 1,
-          consultationRequests: 1
+          consultationRequests: 1,
+          'redactions.projectName': 1
         }
       }
     )
     .toArray()
 
-  return marineLicences.flatMap((licence) =>
+  return marineLicences.map(applyTextRedactions).flatMap((licence) =>
     licence.consultationRequests.flatMap((consultationRequest) => {
       const consultee = consultationRequest.consultees?.find(
         (consulteeInRequest) =>
