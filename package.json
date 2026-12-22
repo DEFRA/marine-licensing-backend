@@ -111,7 +111,7 @@
     "husky": "9.1.7",
     "mongodb-memory-server": "11.4.0",
     "neostandard": "0.14.2",
-    "prettier": "3.10.2",
+    "prettier": "3.10.3",
     "vitest": "5.1.2",
     "vitest-fetch-mock": "0.4.5"
   }
