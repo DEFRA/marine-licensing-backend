@@ -80,11 +80,13 @@ describe('GET /marine-licence/consultation/{id} - integration tests', async () =
     })
   })
 
-  test('returns the organisation name and the redacted summary of works', async () => {
+  test('returns the organisation name and the redacted application name and summary of works', async () => {
     const { _id } = await insertMarineLicence({
       organisation: { id: randomUUID(), name: 'Dart Estuary Moorings Ltd' },
+      projectName: 'Moorings for Jo Bloggs',
       projectBackground: 'Replace buoys at 12 High Street',
       redactions: {
+        projectName: { redactedText: 'Moorings for ***REDACTED***' },
         projectBackground: {
           redactedText: 'Replace buoys at ***REDACTED***'
         }
@@ -102,6 +104,7 @@ describe('GET /marine-licence/consultation/{id} - integration tests', async () =
     expect(statusCode).toBe(200)
     expect(body.consultation).toMatchObject({
       whoMarineLicenceIsFor: 'Dart Estuary Moorings Ltd',
+      projectName: 'Moorings for ***REDACTED***',
       projectBackground: 'Replace buoys at ***REDACTED***'
     })
     expect(body.consultation).not.toHaveProperty('redactions')

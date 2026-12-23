@@ -133,6 +133,29 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
     })
   })
 
+  test('returns the redacted application name', async () => {
+    await insertMarineLicence({
+      projectName: 'Moorings for Jo Bloggs',
+      redactions: {
+        projectName: { redactedText: 'Moorings for ***REDACTED***' }
+      },
+      consultationRequests: [
+        {
+          consultationStartDate: '2026-11-10T00:00:00.000Z',
+          daysToRespondForConsultees: 14,
+          consultees: [consultee(consulteeOrgId)]
+        }
+      ]
+    })
+
+    const { statusCode, body } = await getConsultations({})
+
+    expect(statusCode).toBe(200)
+    expect(body.consultations).toEqual([
+      expect.objectContaining({ projectName: 'Moorings for ***REDACTED***' })
+    ])
+  })
+
   test('returns 400 for an invalid filter', async () => {
     const { statusCode } = await getConsultations({ show: 'everyone' })
 

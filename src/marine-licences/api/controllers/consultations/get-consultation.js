@@ -7,6 +7,7 @@ import { getMarineLicence } from '../../../models/get-marine-licence.js'
 import { findConsultations } from '../../helpers/find-consultations.js'
 import { getWhoMarineLicenceIsFor } from '../../helpers/get-who-marine-licence-is-for.js'
 import { isClosedConsultation } from '../../helpers/consultation-filter.js'
+import { applyTextRedactions } from '../../helpers/apply-text-redactions.js'
 
 const getApplicationDetails = async (db, _id) => {
   const marineLicence = await db.collection(collectionMarineLicences).findOne(
@@ -23,9 +24,7 @@ const getApplicationDetails = async (db, _id) => {
 
   return {
     whoMarineLicenceIsFor: await getWhoMarineLicenceIsFor(marineLicence),
-    projectBackground:
-      marineLicence.redactions?.projectBackground?.redactedText ??
-      marineLicence.projectBackground
+    projectBackground: applyTextRedactions(marineLicence).projectBackground
   }
 }
 
