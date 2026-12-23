@@ -7,6 +7,7 @@ import {
   MAS_EVENT_ACTION
 } from '../../../constants/marine-licence.js'
 import { sendConsultationRequestEmail } from './send-consultation-request-email.js'
+import { publishMarineLicenceToPublicRegister } from '../publish-public-register-event.js'
 
 const getConsultationStatus = (consultationType) =>
   consultationType ===
@@ -83,6 +84,44 @@ const emailConsultees = async (db, logger, licence, body, sourceMessageId) => {
     throw new Error(
       `Failed to send ${failures} of ${sent.length} consultation request emails for applicationReference ${applicationReference}; the queue will retry`
     )
+  }
+}
+
+const publishToPublicRegister = async (
+  db,
+  logger,
+  licence,
+  { consultationStartDate, publishedAt }
+) => {
+  if (licence?.publicRegister?.withholdConsent !== 'no') {
+    return
+  }
+
+  const marineLicences = db.collection(collectionMarineLicences)
+
+  const { modifiedCount } = await marineLicences.updateOne(
+    { _id: licence._id, publicRegisterSubmitted: { $ne: true } },
+    { $set: { publicRegisterSubmitted: true } }
+  )
+
+  if (!modifiedCount) {
+    return
+  }
+
+  try {
+    await publishMarineLicenceToPublicRegister({
+      logger,
+      marineLicence: licence,
+      consultationStartDate,
+      publishedAt
+    })
+  } catch (error) {
+    // Remove for a scenario when queue's redelivery publishes again
+    await marineLicences.updateOne(
+      { _id: licence._id },
+      { $set: { publicRegisterSubmitted: false } }
+    )
+    throw error
   }
 }
 
@@ -186,15 +225,10 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
       })
     }
 
-    if (
-      result?.publicRegister?.withholdConsent === 'no' &&
-      !result.publicRegisterSubmitted
-    ) {
-      await marineLicences.updateOne(
-        { _id: result._id },
-        { $set: { publicRegisterSubmitted: true } }
-      )
-    }
+    await publishToPublicRegister(db, logger, result, {
+      consultationStartDate,
+      publishedAt: updatedAt
+    })
   } catch (error) {
     logger.error(
       structureErrorForECS(error),
