@@ -85,7 +85,6 @@
     "brace-expansion@^1": "^1.1.21",
     "source-map-js": "^1.2.2",
     "fast-copy": "^4.1.1",
-    "follow-redirects": "^1.16.2",
     "vite": "^8.3.4",
     "cross-spawn": "^7.1.2",
     "mongodb": "$mongodb",
