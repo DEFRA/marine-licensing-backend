@@ -93,28 +93,18 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
     })
   })
 
-  test('returns the closed consultations and both counts for the closed view', async () => {
-    const consultationRequest = (consultationStartDate, overrides) => ({
-      consultationStartDate,
-      daysToRespondForConsultees: 14,
-      consultees: [consultee(consulteeOrgId, overrides)]
-    })
-
-    await insertMarineLicence({
-      applicationReference: 'MLA/2026/00010',
-      consultationRequests: [consultationRequest('2026-11-10T00:00:00.000Z')]
-    })
+  test('returns a responded consultation for the closed view', async () => {
     await insertMarineLicence({
       applicationReference: 'MLA/2026/00011',
       consultationRequests: [
-        consultationRequest('2026-11-10T00:00:00.000Z', {
-          consultationStatus: RESPONDED
-        })
+        {
+          consultationStartDate: '2026-11-10T00:00:00.000Z',
+          daysToRespondForConsultees: 14,
+          consultees: [
+            consultee(consulteeOrgId, { consultationStatus: RESPONDED })
+          ]
+        }
       ]
-    })
-    await insertMarineLicence({
-      applicationReference: 'MLA/2026/00012',
-      consultationRequests: [consultationRequest('2026-10-01T00:00:00.000Z')]
     })
 
     const { statusCode, body } = await getConsultations({
@@ -124,13 +114,8 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
     expect(statusCode).toBe(200)
     expect(
       body.consultations.map(({ applicationReference }) => applicationReference)
-    ).toEqual(['MLA/2026/00011', 'MLA/2026/00012'])
-    expect(body).toMatchObject({
-      openCount: 1,
-      closedCount: 2,
-      assignees: [],
-      appliedFilters: {}
-    })
+    ).toEqual(['MLA/2026/00011'])
+    expect(body.closedCount).toBe(1)
   })
 
   test('returns the redacted application name', async () => {

@@ -191,6 +191,17 @@ describe('getConsultationsController', () => {
               consultationStatus: RESPONDED
             })
           ])
+        ]),
+        licence('MLA/2026/10009', [
+          consultationRequest(
+            [
+              consultee(consulteeOrgId, {
+                consultationType: REQUEST_FOR_ADVICE,
+                consultationStatus: RESPONSE_NEEDED
+              })
+            ],
+            { consultationStartDate: '2026-10-01T09:00:00.000Z' }
+          )
         ])
       ],
       { view: CONSULTATION_VIEW.CLOSED, type: [APPLICATION_NOTIFICATION] }

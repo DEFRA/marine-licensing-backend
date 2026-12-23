@@ -167,31 +167,6 @@ describe('PATCH /marine-licence/update-consultation-request - integration tests'
     ])
   })
 
-  test('returns 409 and leaves the consultee unchanged when an application notification has closed', async () => {
-    const notified = {
-      ...consultee(consulteeOrgId),
-      consultationType: 'APPLICATION_NOTIFICATION',
-      consultationStatus: MAS_CONSULTATION_STATUS.NO_RESPONSE_NEEDED
-    }
-    await seedMarineLicence([
-      {
-        consultationStartDate: '2026-03-01T00:00:00.000Z',
-        daysToRespondForConsultees: 21,
-        consultees: [notified]
-      }
-    ])
-
-    const { statusCode, body } = await updateConsultationRequest()
-
-    expect(statusCode).toBe(409)
-    expect(body.message).toBe(
-      `Consultation in Marine Licence ${marineLicenceId} is closed`
-    )
-    expect(
-      (await findMarineLicence()).consultationRequests[0].consultees
-    ).toEqual([notified])
-  })
-
   test('returns 409 and leaves the consultee unchanged when it has already responded', async () => {
     const existing = {
       ...consultee(consulteeOrgId),

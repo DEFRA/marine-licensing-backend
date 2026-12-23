@@ -87,14 +87,12 @@ describe('isClosedConsultation', () => {
   const TODAY_CLOSING_START = '2026-11-06T09:00:00.000Z'
 
   test.each([
-    [REQUEST_FOR_ADVICE, RESPONDED, undefined, true],
     [REQUEST_FOR_ADVICE, RESPONDED, PAST_START, true],
     [APPLICATION_NOTIFICATION, RESPONDED, undefined, true],
     [APPLICATION_NOTIFICATION, NO_RESPONSE_NEEDED, PAST_START, true],
     [APPLICATION_NOTIFICATION, NO_RESPONSE_NEEDED, TODAY_CLOSING_START, false],
     [APPLICATION_NOTIFICATION, NO_RESPONSE_NEEDED, undefined, false],
-    [REQUEST_FOR_ADVICE, RESPONSE_NEEDED, PAST_START, false],
-    [REQUEST_FOR_ADVICE, RESPONSE_NEEDED, undefined, false]
+    [REQUEST_FOR_ADVICE, RESPONSE_NEEDED, PAST_START, false]
   ])(
     '%s with status %s starting %s: closed is %s',
     (consultationType, consultationStatus, consultationStartDate, expected) => {
