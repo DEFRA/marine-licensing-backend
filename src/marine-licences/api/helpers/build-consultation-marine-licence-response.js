@@ -1,14 +1,18 @@
-import { applyTextRedactions } from './apply-text-redactions.js'
 import { buildMarineLicenceResponse } from './build-marine-licence-response.js'
+
+// Both are worked out from field values, which are redacted by this point.
+const FIELDS_TO_DROP_FROM_CONSULTEE_RESPONSE = [
+  'taskList',
+  'siteDetailsDataComplete'
+]
 
 export const buildConsultationMarineLicenceResponse = (
   marineLicence,
   request,
   organisationId
 ) => ({
-  ...applyTextRedactions({
-    ...buildMarineLicenceResponse(marineLicence, request),
-    redactions: marineLicence.redactions
+  ...buildMarineLicenceResponse(marineLicence, request, {
+    excludeFields: FIELDS_TO_DROP_FROM_CONSULTEE_RESPONSE
   }),
   consultationRequests: (marineLicence.consultationRequests ?? [])
     .map((consultationRequest) => ({

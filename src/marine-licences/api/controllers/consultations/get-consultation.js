@@ -4,16 +4,17 @@ import { ObjectId } from 'mongodb'
 import { getConsulteeOrganisationIdFromAuthToken } from '../../../../shared/helpers/is-consultee-user.js'
 import { getMarineLicence } from '../../../models/get-marine-licence.js'
 import {
-  findConsultingLicences,
+  consultationProjection,
   toConsultations
 } from '../../helpers/find-consultations.js'
 import { getWhoMarineLicenceIsFor } from '../../helpers/get-who-marine-licence-is-for.js'
+import { RedactedMarineLicenceService } from '../../services/redacted-marine-licence.service.js'
 
-const applicationDetailsProjection = {
+const projection = {
+  ...consultationProjection,
   organisation: 1,
   contactId: 1,
-  projectBackground: 1,
-  'redactions.projectBackground': 1
+  projectBackground: 1
 }
 
 export const getConsultationController = {
@@ -27,12 +28,9 @@ export const getConsultationController = {
     const organisationId = getConsulteeOrganisationIdFromAuthToken(auth)
     const _id = ObjectId.createFromHexString(params.id)
 
-    const [licence] = await findConsultingLicences(
-      db,
-      organisationId,
-      { _id },
-      applicationDetailsProjection
-    )
+    const [licence] = await new RedactedMarineLicenceService({
+      db
+    }).findForConsultee(organisationId, { filter: { _id }, projection })
     const [consultation] = licence
       ? toConsultations(licence, organisationId)
       : []
