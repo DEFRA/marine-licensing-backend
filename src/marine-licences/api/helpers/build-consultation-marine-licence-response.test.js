@@ -37,6 +37,17 @@ describe('buildConsultationMarineLicenceResponse', () => {
     ])
   })
 
+  it('should omit the task list fields', () => {
+    const response = buildConsultationMarineLicenceResponse(
+      { _id: mockId },
+      request,
+      'org-1'
+    )
+
+    expect(response).not.toHaveProperty('taskList')
+    expect(response).not.toHaveProperty('siteDetailsDataComplete')
+  })
+
   it('should return no consultations when the licence has none', () => {
     const response = buildConsultationMarineLicenceResponse(
       { _id: mockId },
