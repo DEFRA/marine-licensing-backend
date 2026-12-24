@@ -5,7 +5,15 @@ import { applyTextRedactions } from './apply-text-redactions.js'
 const toConsultation = (
   { _id, projectName, applicationReference, marinePlanAreas },
   { consultationStartDate, daysToRespondForConsultees },
-  { consultationType, consultationStatus, response, notes, assignedTo }
+  {
+    consultationType,
+    consultationStatus,
+    response,
+    respondedBy,
+    respondedAt,
+    notes,
+    assignedTo
+  }
 ) => ({
   id: _id.toString(),
   projectName,
@@ -20,6 +28,8 @@ const toConsultation = (
     daysToRespondForConsultees
   ),
   response,
+  ...(respondedBy && { respondedBy }),
+  ...(respondedAt && { respondedAt }),
   notes,
   ...(assignedTo && { assignedTo })
 })

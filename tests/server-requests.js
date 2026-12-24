@@ -97,14 +97,22 @@ export const makePatchRequest = async ({
   payload,
   relationships,
   roles,
-  currentRelationshipId
+  currentRelationshipId,
+  firstName,
+  lastName
 }) => {
   const response = await server.inject({
     auth: {
       strategy: 'jwt',
       credentials: { contactId },
       artifacts: {
-        decoded: { relationships, roles, currentRelationshipId }
+        decoded: {
+          relationships,
+          roles,
+          currentRelationshipId,
+          firstName,
+          lastName
+        }
       }
     },
     method: 'PATCH',

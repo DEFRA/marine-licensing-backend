@@ -5,12 +5,13 @@ import { insertMarineLicence } from '../../../../../tests/test-helpers.js'
 import { ObjectId } from 'mongodb'
 import { randomUUID } from 'node:crypto'
 import {
+  CONSULTATION_VIEW,
   MAS_CONSULTATION_APPLICATION_TYPES,
   MAS_CONSULTATION_STATUS
 } from '../../../constants/marine-licence.js'
 
 const { APPLICATION_NOTIFICATION } = MAS_CONSULTATION_APPLICATION_TYPES
-const { NO_RESPONSE_NEEDED } = MAS_CONSULTATION_STATUS
+const { NO_RESPONSE_NEEDED, RESPONDED } = MAS_CONSULTATION_STATUS
 
 const NOW = new Date('2026-11-20T10:00:00.000Z')
 
@@ -86,9 +87,35 @@ describe('POST /marine-licence/consultations - integration tests', async () => {
         }
       ],
       openCount: 1,
+      closedCount: 0,
       assignees: [],
       appliedFilters: {}
     })
+  })
+
+  test('returns a responded consultation for the closed view', async () => {
+    await insertMarineLicence({
+      applicationReference: 'MLA/2026/00011',
+      consultationRequests: [
+        {
+          consultationStartDate: '2026-11-10T00:00:00.000Z',
+          daysToRespondForConsultees: 14,
+          consultees: [
+            consultee(consulteeOrgId, { consultationStatus: RESPONDED })
+          ]
+        }
+      ]
+    })
+
+    const { statusCode, body } = await getConsultations({
+      view: CONSULTATION_VIEW.CLOSED
+    })
+
+    expect(statusCode).toBe(200)
+    expect(
+      body.consultations.map(({ applicationReference }) => applicationReference)
+    ).toEqual(['MLA/2026/00011'])
+    expect(body.closedCount).toBe(1)
   })
 
   test('returns the redacted application name', async () => {

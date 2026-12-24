@@ -18,7 +18,7 @@ vi.mock(
 )
 
 const { REQUEST_FOR_ADVICE } = MAS_CONSULTATION_APPLICATION_TYPES
-const { RESPONSE_NEEDED } = MAS_CONSULTATION_STATUS
+const { RESPONSE_NEEDED, RESPONDED } = MAS_CONSULTATION_STATUS
 
 describe('GET /marine-licence/consultation/{id} - integration tests', async () => {
   const getServer = await setupTestServer()
@@ -72,7 +72,8 @@ describe('GET /marine-licence/consultation/{id} - integration tests', async () =
       consultationStartDate: '2026-03-01T00:00:00.000Z',
       projectBackground: 'Test project background',
       whoMarineLicenceIsFor: 'Jordan Lee',
-      closingDate: null
+      closingDate: null,
+      isClosed: false
     })
     expect(getContactNameById).toHaveBeenCalledWith({
       contactId: mockCredentials.contactId
@@ -107,6 +108,38 @@ describe('GET /marine-licence/consultation/{id} - integration tests', async () =
       projectBackground: 'Replace buoys at ***REDACTED***'
     })
     expect(body.consultation).not.toHaveProperty('redactions')
+  })
+
+  test('returns a responded consultation as closed, with who responded and when', async () => {
+    const respondedBy = { contactId: randomUUID(), name: 'Jordan Lee' }
+    const { _id } = await insertMarineLicence({
+      consultationRequests: [
+        {
+          consultationStartDate: '2026-03-01T00:00:00.000Z',
+          daysToRespondForConsultees: 14,
+          consultees: [
+            {
+              ...consultee(consulteeOrgId),
+              consultationStatus: RESPONDED,
+              response: 'No objection',
+              respondedBy,
+              respondedAt: new Date('2026-03-10T12:00:00.000Z')
+            }
+          ]
+        }
+      ]
+    })
+
+    const { statusCode, body } = await getConsultation(_id.toString())
+
+    expect(statusCode).toBe(200)
+    expect(body.consultation).toMatchObject({
+      consultationStatus: RESPONDED,
+      response: 'No objection',
+      respondedBy,
+      respondedAt: '2026-03-10T12:00:00.000Z',
+      isClosed: true
+    })
   })
 
   test('returns 404 when the organisation is not consulted on the licence', async () => {

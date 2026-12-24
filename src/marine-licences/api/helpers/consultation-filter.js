@@ -10,15 +10,6 @@ import {
   getDaysUntilClosing
 } from './consultation-closing-date.js'
 
-export const openConsultationsQuery = (organisationId) => ({
-  'consultationRequests.consultees': {
-    $elemMatch: {
-      organisationId,
-      consultationStatus: { $in: RESPONDABLE_CONSULTATION_STATUSES }
-    }
-  }
-})
-
 export const isOpenConsultation = (consultation, now) => {
   const { consultationStatus } = consultation
 
@@ -31,6 +22,22 @@ export const isOpenConsultation = (consultation, now) => {
   return daysUntilClosing === null
     ? consultationStatus === MAS_CONSULTATION_STATUS.RESPONSE_NEEDED
     : daysUntilClosing >= 0
+}
+
+export const isClosedConsultation = (consultation, now) => {
+  const { consultationStatus } = consultation
+
+  if (consultationStatus === MAS_CONSULTATION_STATUS.RESPONDED) {
+    return true
+  }
+
+  if (consultationStatus !== MAS_CONSULTATION_STATUS.NO_RESPONSE_NEEDED) {
+    return false
+  }
+
+  const daysUntilClosing = getDaysUntilClosing(consultation, now)
+
+  return daysUntilClosing !== null && daysUntilClosing < 0
 }
 
 const matchesShow = ({ show, assignee }, assignedToId, contactId) => {

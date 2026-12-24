@@ -6,6 +6,7 @@ import { collectionMarineLicences } from '../../../../shared/common/constants/db
 import { getMarineLicence } from '../../../models/get-marine-licence.js'
 import { findConsultations } from '../../helpers/find-consultations.js'
 import { getWhoMarineLicenceIsFor } from '../../helpers/get-who-marine-licence-is-for.js'
+import { isClosedConsultation } from '../../helpers/consultation-filter.js'
 import { applyTextRedactions } from '../../helpers/apply-text-redactions.js'
 
 const getApplicationDetails = async (db, _id) => {
@@ -49,7 +50,13 @@ export const getConsultationController = {
     return h
       .response({
         message: 'success',
-        value: { consultation: { ...consultation, ...applicationDetails } }
+        value: {
+          consultation: {
+            ...consultation,
+            ...applicationDetails,
+            isClosed: isClosedConsultation(consultation, new Date())
+          }
+        }
       })
       .code(StatusCodes.OK)
   }
