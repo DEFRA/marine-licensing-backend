@@ -107,6 +107,8 @@ describe('GET /marine-licence/consultation/{id} - integration tests', async () =
       projectBackground: 'Replace buoys at ***REDACTED***'
     })
     expect(body.consultation).not.toHaveProperty('redactions')
+    expect(body.consultation).not.toHaveProperty('organisation')
+    expect(body.consultation).not.toHaveProperty('contactId')
   })
 
   test('returns 404 when the organisation is not consulted on the licence', async () => {

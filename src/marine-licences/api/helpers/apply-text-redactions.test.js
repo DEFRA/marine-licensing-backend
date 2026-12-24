@@ -90,6 +90,52 @@ describe('applyTextRedactions', () => {
     })
   })
 
+  test('replaces the stored labels of redacted activity fields', () => {
+    const activity = {
+      activityType: 'removal',
+      activityTypeLabel: 'Removal of any substance or object',
+      activitySubType: 'removal-type-4',
+      activitySubTypeLabel: 'Removal for relocation',
+      activities: {
+        selections: ['other'],
+        selectionLabels: ['Moving a wreck']
+      }
+    }
+    const marineLicence = {
+      siteDetails: [{ activityDetails: [activity, activity] }],
+      redactions: {
+        siteDetails: {
+          0: {
+            activityDetails: {
+              0: {
+                activityType: redaction('Type ***'),
+                activitySubType: redaction('Subtype ***'),
+                activities: redaction('Activities ***')
+              }
+            }
+          }
+        }
+      }
+    }
+
+    expect(applyTextRedactions(marineLicence)).toEqual({
+      siteDetails: [
+        {
+          activityDetails: [
+            {
+              activityType: 'Type ***',
+              activityTypeLabel: 'Type ***',
+              activitySubType: 'Subtype ***',
+              activitySubTypeLabel: 'Subtype ***',
+              activities: 'Activities ***'
+            },
+            activity
+          ]
+        }
+      ]
+    })
+  })
+
   test('ignores redactions for fields the licence does not have', () => {
     const marineLicence = {
       siteDetails: [{ siteName: 'Site A' }],

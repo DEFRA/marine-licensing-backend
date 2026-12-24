@@ -16,6 +16,13 @@ const overlayRedactions = (value, redactions) => {
     }
 
     result[key] = redactValue(value[key], redaction)
+
+    // Coded fields are stored beside a display copy (activitySubType and
+    // activitySubTypeLabel) that would otherwise reveal the redacted value.
+    const labelKey = `${key}Label`
+    if (isTextRedaction(redaction) && labelKey in value) {
+      result[labelKey] = redaction.redactedText
+    }
   }
 
   return result

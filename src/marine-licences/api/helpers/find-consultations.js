@@ -24,7 +24,23 @@ const toConsultation = (
   ...(assignedTo && { assignedTo })
 })
 
-export const findConsultations = async (db, organisationId, filter = {}) => {
+export const toConsultations = (licence, organisationId) =>
+  licence.consultationRequests.flatMap((consultationRequest) => {
+    const consultee = consultationRequest.consultees?.find(
+      (consulteeInRequest) =>
+        consulteeInRequest.organisationId === organisationId
+    )
+    return consultee
+      ? [toConsultation(licence, consultationRequest, consultee)]
+      : []
+  })
+
+export const findConsultingLicences = async (
+  db,
+  organisationId,
+  filter = {},
+  extraProjection = {}
+) => {
   const marineLicences = await db
     .collection(collectionMarineLicences)
     .find(
@@ -38,21 +54,18 @@ export const findConsultations = async (db, organisationId, filter = {}) => {
           applicationReference: 1,
           marinePlanAreas: 1,
           consultationRequests: 1,
-          'redactions.projectName': 1
+          'redactions.projectName': 1,
+          ...extraProjection
         }
       }
     )
     .toArray()
 
-  return marineLicences.map(applyTextRedactions).flatMap((licence) =>
-    licence.consultationRequests.flatMap((consultationRequest) => {
-      const consultee = consultationRequest.consultees?.find(
-        (consulteeInRequest) =>
-          consulteeInRequest.organisationId === organisationId
-      )
-      return consultee
-        ? [toConsultation(licence, consultationRequest, consultee)]
-        : []
-    })
-  )
+  return marineLicences.map(applyTextRedactions)
+}
+
+export const findConsultations = async (db, organisationId, filter = {}) => {
+  const licences = await findConsultingLicences(db, organisationId, filter)
+
+  return licences.flatMap((licence) => toConsultations(licence, organisationId))
 }
