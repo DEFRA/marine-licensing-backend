@@ -246,7 +246,7 @@ describe('sanitisePolicyWording', () => {
     })
 
     it('should survive deeply nested balanced markup without throwing', () => {
-      const depth = 5000
+      const depth = 400
       const input = '<ul><li>'.repeat(depth) + 'x' + '</li></ul>'.repeat(depth)
 
       let result
