@@ -103,7 +103,7 @@
     "@vaadin/component-base": "~25.1.12"
   },
   "devDependencies": {
-    "@babel/core": "8.1.8",
+    "@babel/core": "8.1.9",
     "@babel/preset-env": "8.1.5",
     "@vitest/coverage-v8": "5.1.2",
     "audit-ci": "7.1.1",
