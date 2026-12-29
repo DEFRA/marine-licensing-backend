@@ -105,7 +105,7 @@ describe('swagger plugin', () => {
       ['PublicConsultation', 'details', 1000],
       ['Site', 'siteName', 250],
       ['Activity', 'otherActivity', 1000],
-      ['Activity', 'activityDescription', 1000],
+      ['Activity', 'activityDescription', 2000],
       ['Activity', 'workingHours', 1000],
       ['ActivityMonths', 'details', 1000],
       ['CompletionDate', 'reason', 1000],
@@ -201,7 +201,9 @@ describe('swagger plugin', () => {
       expect(spec.paths['/exemption/{id}']).toBeUndefined()
       expect(spec.paths['/health']).toBeUndefined()
       expect(spec.paths['/public/exemption/{id}']).toBeUndefined()
-      expect(spec.paths['/public/marine-licence/{id}']).toBeUndefined()
+      expect(
+        spec.paths['/public/marine-licence/{applicationReference}']
+      ).toBeUndefined()
     })
 
     test('documents the marine licence MAS route', async () => {

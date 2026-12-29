@@ -1,11 +1,16 @@
 import { createProjectNameController } from './controllers/create-project-name.js'
 import { updateProjectNameController } from './controllers/update-project-name.js'
 import { getMarineLicenceController } from './controllers/get-marine-licence.js'
-import { getMarineLicenceByApplicationReferenceController } from './controllers/get-marine-licence-by-application-reference.js'
+import {
+  getMarineLicenceByApplicationReferenceController,
+  getPublicMarineLicenceByApplicationReferenceController
+} from './controllers/get-marine-licence-by-application-reference.js'
 import { getConsultationsController } from './controllers/consultations/get-consultations.js'
 import { getConsultationController } from './controllers/consultations/get-consultation.js'
 import { getConsultationMarineLicenceController } from './controllers/consultations/get-consultation-marine-licence.js'
 import { updateConsultationRequestController } from './controllers/consultations/update-consultation-request.js'
+import { getAssignableUsersController } from './controllers/consultations/get-assignable-users.js'
+import { assignConsultationController } from './controllers/consultations/assign-consultation.js'
 import { deleteMarineLicenceController } from './controllers/delete-marine-licence.js'
 import { deleteSupportingDocumentController } from './controllers/marine-plan-policies/delete-supporting-document.js'
 import { copyMarineLicenceController } from './controllers/copy-marine-licence.js'
@@ -57,16 +62,16 @@ export const marineLicenceFrontendRoutes = [
   },
   {
     method: 'GET',
-    path: '/public/marine-licence/{id}',
-    ...getMarineLicenceController({ requiresAuth: false })
-  },
-  {
-    method: 'GET',
     path: '/marine-licence/applicationReference/{applicationReference}',
     ...getMarineLicenceByApplicationReferenceController
   },
   {
     method: 'GET',
+    path: '/public/marine-licence/{applicationReference}',
+    ...getPublicMarineLicenceByApplicationReferenceController
+  },
+  {
+    method: 'POST',
     path: '/marine-licence/consultations',
     ...getConsultationsController
   },
@@ -84,6 +89,16 @@ export const marineLicenceFrontendRoutes = [
     method: 'PATCH',
     path: '/marine-licence/update-consultation-request',
     ...updateConsultationRequestController
+  },
+  {
+    method: 'GET',
+    path: '/marine-licence/consultations/assignable-users',
+    ...getAssignableUsersController
+  },
+  {
+    method: 'PATCH',
+    path: '/marine-licence/assign-consultation',
+    ...assignConsultationController
   },
   {
     method: 'POST',

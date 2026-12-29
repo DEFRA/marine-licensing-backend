@@ -1,9 +1,4 @@
 {
   "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",
-  // Temporary allowlist: cross-spawn GHSA-ghv9-86vm-4v8m — Windows-only command injection (<7.1.0).
-  // Transitive via audit-ci and eslint. Dev tooling only.
-  // Patched releases are under 7 days old, so not yet adopted.
-  // Expiry enforced in check-pull-request.yml (2026-12-08); replace with an npm override once vetted.
-  "high": true,
-  "allowlist": ["GHSA-ghv9-86vm-4v8m"]
+  "high": true
 }

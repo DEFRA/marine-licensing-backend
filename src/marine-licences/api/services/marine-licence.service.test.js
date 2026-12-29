@@ -256,22 +256,22 @@ describe('MarineLicenceService', () => {
     })
   })
 
+  const applicationReference = 'MLA/2026/10001'
+
+  const createServiceByReference = (licence) => {
+    vi.spyOn(global.mockMongo, 'collection').mockImplementation(() => ({
+      findOne: vi
+        .fn()
+        .mockImplementation((query) =>
+          query.applicationReference === applicationReference
+            ? { ...licence }
+            : null
+        )
+    }))
+    return new MarineLicenceService({ db: global.mockMongo, logger })
+  }
+
   describe('getMarineLicenceByApplicationReference', () => {
-    const applicationReference = 'MLA/2026/10001'
-
-    const createServiceByReference = (licence) => {
-      vi.spyOn(global.mockMongo, 'collection').mockImplementation(() => ({
-        findOne: vi
-          .fn()
-          .mockImplementation((query) =>
-            query.applicationReference === applicationReference
-              ? { ...licence }
-              : null
-          )
-      }))
-      return new MarineLicenceService({ db: global.mockMongo, logger })
-    }
-
     it('should return marine licence found by applicationReference with individual contact name', async () => {
       const licence = { ...marineLicence, applicationReference }
       const marineLicenceService = createServiceByReference(licence)
@@ -322,6 +322,85 @@ describe('MarineLicenceService', () => {
           applicationReference
         )
       ).rejects.toThrow('Marine Licence not found')
+    })
+  })
+
+  describe('getPublicMarineLicenceByReference', () => {
+    const publishedLicence = {
+      ...marineLicence,
+      applicationReference,
+      publicRegisterSubmitted: true,
+      publicRegister: { withholdConsent: 'no' }
+    }
+
+    it('should return a published licence with status SUBMITTED and whoMarineLicenceIsFor', async () => {
+      const marineLicenceService = createServiceByReference({
+        ...publishedLicence,
+        status: MARINE_LICENCE_STATUS.ACTION_REQUIRED
+      })
+
+      const result =
+        await marineLicenceService.getPublicMarineLicenceByReference(
+          applicationReference
+        )
+
+      expect(result).toEqual({
+        ...publishedLicence,
+        status: MARINE_LICENCE_STATUS.SUBMITTED,
+        whoMarineLicenceIsFor: 'Dave Barnett'
+      })
+    })
+
+    it.each([
+      ['SUBMITTED without the flag', { publicRegisterSubmitted: null }],
+      ['the flag false', { publicRegisterSubmitted: false }],
+      [
+        'withholding requested',
+        {
+          publicRegister: {
+            withholdConsent: 'yes',
+            withholdReason: 'nationalSecurity'
+          }
+        }
+      ],
+      ['no public register answer', { publicRegister: undefined }]
+    ])('should throw a forbidden error for %s', async (_, overrides) => {
+      const marineLicenceService = createServiceByReference({
+        ...publishedLicence,
+        ...overrides
+      })
+
+      await expect(() =>
+        marineLicenceService.getPublicMarineLicenceByReference(
+          applicationReference
+        )
+      ).rejects.toThrow('Not authorised to request this resource')
+
+      expect(getContactNameById).not.toHaveBeenCalled()
+    })
+
+    it('should throw a forbidden error, not a not found error, for an unknown reference', async () => {
+      const marineLicenceService = createServiceByReference(publishedLicence)
+
+      await expect(() =>
+        marineLicenceService.getPublicMarineLicenceByReference('MLA/2026/99999')
+      ).rejects.toMatchObject({ output: { statusCode: 403 } })
+    })
+
+    it('should rethrow a database error', async () => {
+      vi.spyOn(global.mockMongo, 'collection').mockImplementation(() => ({
+        findOne: vi.fn().mockRejectedValue(new Error('connection lost'))
+      }))
+      const marineLicenceService = new MarineLicenceService({
+        db: global.mockMongo,
+        logger
+      })
+
+      await expect(() =>
+        marineLicenceService.getPublicMarineLicenceByReference(
+          applicationReference
+        )
+      ).rejects.toThrow('connection lost')
     })
   })
 
@@ -494,6 +573,8 @@ describe('MarineLicenceService', () => {
     it('should hydrate on the public read path too', async () => {
       const licence = {
         ...marineLicence,
+        publicRegisterSubmitted: true,
+        publicRegister: { withholdConsent: 'no' },
         marinePlanPolicies: [
           { policyCode: 'E-AGG-1', sector: 'Aggregates', wordingRef }
         ]
@@ -502,7 +583,8 @@ describe('MarineLicenceService', () => {
         { _id: wordingRef, policyCode: 'E-AGG-1', ...wording }
       ])
 
-      const result = await service.getPublicMarineLicenceById(marineLicence._id)
+      const result =
+        await service.getPublicMarineLicenceByReference(applicationReference)
 
       expect(result.marinePlanPolicies).toEqual([
         { policyCode: 'E-AGG-1', sector: 'Aggregates', ...wording }

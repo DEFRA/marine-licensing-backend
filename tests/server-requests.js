@@ -5,7 +5,9 @@ export const makeGetRequest = async ({
   isInternalUser,
   relationships,
   roles,
-  currentRelationshipId
+  currentRelationshipId,
+  firstName,
+  lastName
 }) => {
   const response = await server.inject({
     auth: {
@@ -16,7 +18,9 @@ export const makeGetRequest = async ({
           tid: isInternalUser ? 'abc' : undefined,
           relationships,
           roles,
-          currentRelationshipId
+          currentRelationshipId,
+          firstName,
+          lastName
         }
       }
     },
@@ -55,6 +59,7 @@ export const makePostRequest = async ({
   contactId,
   payload,
   relationships,
+  roles,
   isInternalUser,
   currentRelationshipId
 }) => {
@@ -67,6 +72,7 @@ export const makePostRequest = async ({
           tid: isInternalUser ? 'abc' : undefined,
           oid: isInternalUser ? contactId : undefined,
           relationships,
+          roles,
           currentRelationshipId
         }
       }

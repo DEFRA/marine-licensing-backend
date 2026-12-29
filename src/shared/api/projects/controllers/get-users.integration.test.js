@@ -1,5 +1,6 @@
 import { setupTestServer } from '../../../../../tests/test-server.js'
 import { makePostRequest } from '../../../../../tests/server-requests.js'
+import { insertMarineLicence } from '../../../../../tests/test-helpers.js'
 import {
   createCompleteExemption,
   createCompleteMarineLicence
@@ -104,6 +105,39 @@ describe('Get users (batch resolve) - integration tests', async () => {
       })
 
       expect(statusCode).toBe(400)
+    })
+  })
+
+  describe('Consultee user', () => {
+    test('resolves consultation assignees of the caller organisation', async () => {
+      const orgId = randomUUID()
+      const relationshipId = randomUUID()
+      const assignee = randomUUID()
+      const otherOrgAssignee = randomUUID()
+
+      await insertMarineLicence({
+        consultationRequests: [
+          {
+            consultees: [
+              { organisationId: orgId, assignedTo: assignee },
+              { organisationId: randomUUID(), assignedTo: otherOrgAssignee }
+            ]
+          }
+        ]
+      })
+
+      const { statusCode, body } = await makePostRequest({
+        server: getServer(),
+        url: '/projects/users',
+        payload: { contactIds: [assignee, otherOrgAssignee] },
+        contactId: randomUUID(),
+        relationships: [`${relationshipId}:${orgId}:Org:0:Agent:0`],
+        roles: [`${relationshipId}:Consultee:3`],
+        currentRelationshipId: relationshipId
+      })
+
+      expect(statusCode).toBe(200)
+      expect(body).toEqual({ [assignee]: `Name for ${assignee}` })
     })
   })
 

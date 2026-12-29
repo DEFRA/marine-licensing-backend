@@ -119,7 +119,8 @@ export const MAS_EVENT_ACTION = {
   APPLICATION_TASK_DUPLICATE: 'mas:application-task-duplicate',
   APPLICATION_TASK_REDELIVERED: 'mas:application-task-redelivered',
   APPLICATION_TASK_SKIPPED: 'mas:application-task-skipped',
-  LICENCE_NOT_FOUND: 'mas:licence-not-found'
+  LICENCE_NOT_FOUND: 'mas:licence-not-found',
+  CONSULTATION_DURATION_UNEXPECTED: 'mas:consultation-duration-unexpected'
 }
 
 export const MARINE_LICENCE_DYNAMICS_EVENT_ACTION = {
@@ -142,13 +143,48 @@ export const MAS_CONSULTATION_APPLICATION_TYPES = {
   REQUEST_FOR_ADVICE: 'REQUEST_FOR_ADVICE'
 }
 
+export const MAS_CONSULTATION_DURATION_DAYS = {
+  TWO_WEEKS: 14,
+  THREE_WEEKS: 21,
+  FOUR_WEEKS: 28
+}
+
 export const MAS_CONSULTATION_STATUS = {
   NO_RESPONSE_NEEDED: 'NO_RESPONSE_NEEDED',
   RESPONSE_NEEDED: 'RESPONSE_NEEDED',
   RESPONDED: 'RESPONDED'
 }
 
+export const RESPONDABLE_CONSULTATION_STATUSES = [
+  MAS_CONSULTATION_STATUS.RESPONSE_NEEDED,
+  MAS_CONSULTATION_STATUS.NO_RESPONSE_NEEDED
+]
+
 export const PUBLIC_REGISTER_WITHHOLD_REASON = {
   NATIONAL_SECURITY: 'nationalSecurity',
   COMMERCIAL_CONFIDENTIALITY: 'commercialConfidentiality'
 }
+
+export const CONSULTATION_FILTER_SHOW = {
+  ALL: 'all-consultations',
+  ASSIGNED_TO_ME: 'assigned-to-me',
+  UNASSIGNED: 'unassigned',
+  ASSIGNED_TO_SOMEONE_ELSE: 'assigned-to-someone-else'
+}
+
+export const CONSULTATION_CLOSING_SOON_DAYS = 7
+
+export const MARINE_PLAN_AREAS = [
+  'East Inshore',
+  'East Offshore',
+  'North East Inshore',
+  'North East Offshore',
+  'North West Inshore',
+  'North West Offshore',
+  'South East Inshore',
+  'South East Offshore',
+  'South Inshore',
+  'South Offshore',
+  'South West Inshore',
+  'South West Offshore'
+]

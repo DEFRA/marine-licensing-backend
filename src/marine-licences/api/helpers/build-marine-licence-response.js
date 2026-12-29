@@ -9,7 +9,7 @@ import { isEntraIdUser } from '../../../shared/helpers/is-entra-id-user.js'
 export const buildMarineLicenceResponse = (
   marineLicence,
   request,
-  { includeApplicationTasks = false } = {}
+  { includeApplicationTasks = false, excludeFields = [] } = {}
 ) => {
   const { userRelationshipType } = getOrganisationDetailsFromAuthToken(
     request.auth
@@ -53,7 +53,7 @@ export const buildMarineLicenceResponse = (
 
   const toLabel = (value) => MARINE_LICENCE_STATUS_LABEL[value] || value
 
-  return {
+  const response = {
     id: _id.toString(),
     ...rest,
     ...(isEntraIdUser(request) && { redactions }),
@@ -70,4 +70,10 @@ export const buildMarineLicenceResponse = (
     siteDetailsDataComplete:
       getSiteDetailsDataStatus(marineLicence.siteDetails) === COMPLETED
   }
+
+  for (const field of excludeFields) {
+    delete response[field]
+  }
+
+  return response
 }

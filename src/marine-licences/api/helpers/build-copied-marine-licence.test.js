@@ -5,6 +5,7 @@ import {
 import {
   createCompleteMarineLicence,
   mockCredentials,
+  mockRedactions,
   mockRejectedMarineLicenceFields
 } from '../../../../tests/test.fixture.js'
 
@@ -51,10 +52,16 @@ describe('buildCopiedMarineLicence', () => {
   })
 
   it('deletes the fields that are excluded in the copy', () => {
-    const source = createCompleteMarineLicence(mockRejectedMarineLicenceFields)
+    const source = createCompleteMarineLicence({
+      ...mockRejectedMarineLicenceFields,
+      redactions: mockRedactions,
+      applicationTasks: [{ taskId: 'task-1', resolvedAt: null }],
+      previousStatus: 'SUBMITTED'
+    })
     const result = buildCopiedMarineLicence(source, audit)
 
     FIELDS_TO_DROP_ON_COPY.forEach((property) => {
+      expect(source).toHaveProperty(property)
       expect(result).not.toHaveProperty(property)
     })
 

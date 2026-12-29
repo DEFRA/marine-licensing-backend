@@ -2,38 +2,174 @@ import { collectionMarineLicences } from '../../../../shared/common/constants/db
 import { structureErrorForECS } from '../../../../shared/common/helpers/logging/logger.js'
 import {
   MAS_CONSULTATION_APPLICATION_TYPES,
+  MAS_CONSULTATION_DURATION_DAYS,
   MAS_CONSULTATION_STATUS,
   MAS_EVENT_ACTION
 } from '../../../constants/marine-licence.js'
+import { sendConsultationRequestEmail } from './send-consultation-request-email.js'
 
-const withConsultationStatus = (consultee) => ({
-  ...consultee,
-  consultationStatus:
-    consultee.consultationType ===
-    MAS_CONSULTATION_APPLICATION_TYPES.APPLICATION_NOTIFICATION
-      ? MAS_CONSULTATION_STATUS.NO_RESPONSE_NEEDED
-      : MAS_CONSULTATION_STATUS.RESPONSE_NEEDED
-})
+const getConsultationStatus = (consultationType) =>
+  consultationType ===
+  MAS_CONSULTATION_APPLICATION_TYPES.APPLICATION_NOTIFICATION
+    ? MAS_CONSULTATION_STATUS.NO_RESPONSE_NEEDED
+    : MAS_CONSULTATION_STATUS.RESPONSE_NEEDED
+
+const markEmailSent = (db, marineLicenceId, sourceMessageId, organisationId) =>
+  db.collection(collectionMarineLicences).updateOne(
+    { _id: marineLicenceId },
+    {
+      $set: {
+        'consultationRequests.$[request].consultees.$[consultee].emailSent': true
+      }
+    },
+    {
+      arrayFilters: [
+        { 'request.sourceMessageId': sourceMessageId },
+        { 'consultee.organisationId': organisationId }
+      ]
+    }
+  )
+
+const emailConsultees = async (db, logger, licence, body, sourceMessageId) => {
+  const { _id: marineLicenceId, projectName, marinePlanAreas } = licence
+  const {
+    applicationReference,
+    consultationStartDate,
+    daysToRespondForConsultees
+  } = body
+
+  const { consultees = [] } = licence.consultationRequests.find(
+    (request) => request.sourceMessageId === sourceMessageId
+  )
+  const consulteesToEmail = consultees.filter(({ emailSent }) => !emailSent)
+
+  const sent = await Promise.all(
+    consulteesToEmail.map(async ({ organisationId, consultationType }) => {
+      try {
+        const emailSent = await sendConsultationRequestEmail({
+          db,
+          logger,
+          consultationType,
+          consulteeId: organisationId,
+          marineLicenceId,
+          applicationReference,
+          projectName,
+          marinePlanAreas,
+          consultationStartDate,
+          daysToRespondForConsultees
+        })
+        if (emailSent) {
+          await markEmailSent(
+            db,
+            marineLicenceId,
+            sourceMessageId,
+            organisationId
+          )
+        }
+        return true
+      } catch (error) {
+        logger.error(
+          structureErrorForECS(error),
+          `Failed to send consultation request email to consultee ${organisationId} for applicationReference ${applicationReference}`
+        )
+        return false
+      }
+    })
+  )
+
+  const failures = sent.filter((ok) => !ok).length
+
+  if (failures) {
+    throw new Error(
+      `Failed to send ${failures} of ${sent.length} consultation request emails for applicationReference ${applicationReference}; the queue will retry`
+    )
+  }
+}
+
+const logDurationWarning = (
+  logger,
+  { applicationReference, outcome, reason },
+  message
+) =>
+  logger.warn(
+    {
+      event: {
+        action: MAS_EVENT_ACTION.CONSULTATION_DURATION_UNEXPECTED,
+        outcome,
+        reference: applicationReference,
+        reason
+      }
+    },
+    message
+  )
+
+const getDaysToRespondForConsultees = (
+  logger,
+  { applicationReference, daysToRespondForConsultees }
+) => {
+  if (
+    !Number.isInteger(daysToRespondForConsultees) ||
+    daysToRespondForConsultees <= 0
+  ) {
+    logDurationWarning(
+      logger,
+      {
+        applicationReference,
+        outcome: 'failure',
+        reason: 'missing or invalid duration'
+      },
+      `Consultation request for applicationReference ${applicationReference} has a missing or invalid duration: ${JSON.stringify(daysToRespondForConsultees)}`
+    )
+    return null
+  }
+
+  if (
+    !Object.values(MAS_CONSULTATION_DURATION_DAYS).includes(
+      daysToRespondForConsultees
+    )
+  ) {
+    logDurationWarning(
+      logger,
+      {
+        applicationReference,
+        outcome: 'success',
+        reason: 'unexpected duration'
+      },
+      `Consultation request for applicationReference ${applicationReference} has an unexpected duration of ${daysToRespondForConsultees} days`
+    )
+  }
+
+  return daysToRespondForConsultees
+}
 
 export const addConsultationRequest = async (db, logger, { body, id }) => {
   const { applicationReference, consultationStartDate, consultees } = body
+  const daysToRespondForConsultees = getDaysToRespondForConsultees(logger, body)
 
-  const updatedAt = new Date()
+  const consultationRequest = {
+    sourceMessageId: id,
+    consultationStartDate,
+    ...(daysToRespondForConsultees && { daysToRespondForConsultees }),
+    consultees: consultees?.map((consultee) => ({
+      ...consultee,
+      consultationStatus: getConsultationStatus(consultee.consultationType)
+    }))
+  }
 
   let result
 
   try {
-    result = await db.collection(collectionMarineLicences).findOneAndUpdate(
+    const updatedAt = new Date()
+
+    const marineLicences = db.collection(collectionMarineLicences)
+
+    result = await marineLicences.findOneAndUpdate(
       {
-        applicationReference
+        applicationReference,
+        'consultationRequests.sourceMessageId': { $ne: id }
       },
       {
-        $addToSet: {
-          consultationRequests: {
-            consultationStartDate,
-            consultees: consultees?.map(withConsultationStatus)
-          }
-        },
+        $push: { consultationRequests: consultationRequest },
         $set: {
           updatedAt,
           updatedBy: id
@@ -41,6 +177,24 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
       },
       { returnDocument: 'after' }
     )
+
+    // the request was added on an earlier delivery attempt, so fetch without update
+    if (!result) {
+      result = await marineLicences.findOne({
+        applicationReference,
+        'consultationRequests.sourceMessageId': id
+      })
+    }
+
+    if (
+      result?.publicRegister?.withholdConsent === 'no' &&
+      !result.publicRegisterSubmitted
+    ) {
+      await marineLicences.updateOne(
+        { _id: result._id },
+        { $set: { publicRegisterSubmitted: true } }
+      )
+    }
   } catch (error) {
     logger.error(
       structureErrorForECS(error),
@@ -60,7 +214,10 @@ export const addConsultationRequest = async (db, logger, { body, id }) => {
       },
       `No marine licence found for applicationReference ${applicationReference}`
     )
+    return result
   }
+
+  await emailConsultees(db, logger, result, body, id)
 
   return result
 }

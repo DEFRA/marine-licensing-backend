@@ -1,7 +1,7 @@
 import joi from 'joi'
 
 export const ACTIVITY_MIN_LENGTH = 1
-export const ACTIVITY_DESCRIPTION_MAX_LENGTH = 1000
+export const ACTIVITY_DESCRIPTION_MAX_LENGTH = 2000
 
 export const activityDescriptionSchema = joi
   .string()

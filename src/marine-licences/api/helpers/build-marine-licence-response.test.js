@@ -7,6 +7,7 @@ import {
 import { MARINE_LICENCE_STATUS } from '../../constants/marine-licence.js'
 import {
   mockCompleteSite,
+  mockInvoicing,
   mockRedactions
 } from '../../../../tests/test.fixture.js'
 
@@ -254,6 +255,36 @@ describe('buildMarineLicenceResponse', () => {
       )
 
       expect(response).not.toHaveProperty('redactions')
+    })
+  })
+
+  describe('excludeFields', () => {
+    const marineLicence = {
+      _id: mockId,
+      projectName: 'Test project',
+      contactId: 'abc',
+      invoicing: mockInvoicing
+    }
+
+    it('should keep every field by default', () => {
+      const response = buildMarineLicenceResponse(
+        marineLicence,
+        requestFromApplicantUser()
+      )
+
+      expect(response.invoicing).toEqual(mockInvoicing)
+    })
+
+    it('should leave out the excluded fields', () => {
+      const response = buildMarineLicenceResponse(
+        marineLicence,
+        requestFromPublicUser(),
+        { excludeFields: ['invoicing', 'projectName'] }
+      )
+
+      expect(response).not.toHaveProperty('invoicing')
+      expect(response).not.toHaveProperty('projectName')
+      expect(response.contactId).toBe('abc')
     })
   })
 })

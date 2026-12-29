@@ -1,31 +1,9 @@
-import { vi } from 'vitest'
+import { marinePlanPoliciesSchema } from './marine-plan-policies.js'
 
 describe('marine plan policies config', () => {
-  afterEach(() => {
-    vi.unstubAllEnvs()
-  })
-
-  it.each([
-    [
-      'prod',
+  it('should default the GOV.UK policies URL to the public production endpoint', () => {
+    expect(marinePlanPoliciesSchema.govukPoliciesUrl.default).toBe(
       'https://environment.data.gov.uk/explore-marine-plans/api/policies'
-    ],
-    [
-      'test',
-      'https://environment-test.data.gov.uk/explore-marine-plans/api/policies'
-    ]
-  ])(
-    'should default the GOV.UK policies URL for ENVIRONMENT=%s',
-    async (environment, expectedUrl) => {
-      vi.stubEnv('ENVIRONMENT', environment)
-      vi.resetModules()
-
-      const { marinePlanPoliciesSchema } =
-        await import('./marine-plan-policies.js')
-
-      expect(marinePlanPoliciesSchema.govukPoliciesUrl.default).toBe(
-        expectedUrl
-      )
-    }
-  )
+    )
+  })
 })
