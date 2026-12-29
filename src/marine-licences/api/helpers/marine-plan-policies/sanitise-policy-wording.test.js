@@ -256,6 +256,13 @@ describe('sanitisePolicyWording', () => {
       expect(typeof result).toBe('string')
       expect(result).toContain('x')
     })
+
+    it('should discard content nested beyond the parser limit without throwing', () => {
+      const depth = 5000
+      const input = '<ul><li>'.repeat(depth) + 'x' + '</li></ul>'.repeat(depth)
+
+      expect(sanitisePolicyWording(input)).toBe('')
+    })
   })
 
   describe('idempotency', () => {
