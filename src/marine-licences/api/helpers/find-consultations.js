@@ -1,6 +1,12 @@
-import { collectionMarineLicences } from '../../../shared/common/constants/db-collections.js'
 import { getClosingDate } from './consultations.js'
-import { applyTextRedactions } from './apply-text-redactions.js'
+import { RedactedMarineLicenceService } from '../services/redacted-marine-licence.service.js'
+
+export const consultationProjection = {
+  projectName: 1,
+  applicationReference: 1,
+  marinePlanAreas: 1,
+  consultationRequests: 1
+}
 
 const toConsultation = (
   { _id, projectName, applicationReference, marinePlanAreas },
@@ -34,35 +40,24 @@ const toConsultation = (
   ...(assignedTo && { assignedTo })
 })
 
-export const findConsultations = async (db, organisationId, filter = {}) => {
-  const marineLicences = await db
-    .collection(collectionMarineLicences)
-    .find(
-      {
-        ...filter,
-        'consultationRequests.consultees.organisationId': organisationId
-      },
-      {
-        projection: {
-          projectName: 1,
-          applicationReference: 1,
-          marinePlanAreas: 1,
-          consultationRequests: 1,
-          'redactions.projectName': 1
-        }
-      }
+export const toConsultations = (licence, organisationId) =>
+  licence.consultationRequests.flatMap((consultationRequest) => {
+    const consultee = consultationRequest.consultees?.find(
+      (consulteeInRequest) =>
+        consulteeInRequest.organisationId === organisationId
     )
-    .toArray()
+    return consultee
+      ? [toConsultation(licence, consultationRequest, consultee)]
+      : []
+  })
 
-  return marineLicences.map(applyTextRedactions).flatMap((licence) =>
-    licence.consultationRequests.flatMap((consultationRequest) => {
-      const consultee = consultationRequest.consultees?.find(
-        (consulteeInRequest) =>
-          consulteeInRequest.organisationId === organisationId
-      )
-      return consultee
-        ? [toConsultation(licence, consultationRequest, consultee)]
-        : []
-    })
-  )
+export const findConsultations = async (db, organisationId, filter = {}) => {
+  const licences = await new RedactedMarineLicenceService({
+    db
+  }).findForConsultee(organisationId, {
+    filter,
+    projection: consultationProjection
+  })
+
+  return licences.flatMap((licence) => toConsultations(licence, organisationId))
 }

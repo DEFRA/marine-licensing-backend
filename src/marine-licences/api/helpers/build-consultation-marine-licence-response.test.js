@@ -37,28 +37,15 @@ describe('buildConsultationMarineLicenceResponse', () => {
     ])
   })
 
-  it('should return redacted text in place of the original values', () => {
+  it('should omit the task list fields', () => {
     const response = buildConsultationMarineLicenceResponse(
-      {
-        _id: mockId,
-        projectName: 'Moorings for Jo Bloggs',
-        projectBackground: 'Replace buoys at 12 High Street',
-        siteDetails: [{ siteName: 'Site at 12 High Street' }],
-        redactions: {
-          projectName: { redactedText: 'Moorings for ***REDACTED***' },
-          siteDetails: {
-            0: { siteName: { redactedText: 'Site at ***REDACTED***' } }
-          }
-        }
-      },
+      { _id: mockId },
       request,
       'org-1'
     )
 
-    expect(response.projectName).toBe('Moorings for ***REDACTED***')
-    expect(response.projectBackground).toBe('Replace buoys at 12 High Street')
-    expect(response.siteDetails[0].siteName).toBe('Site at ***REDACTED***')
-    expect(response).not.toHaveProperty('redactions')
+    expect(response).not.toHaveProperty('taskList')
+    expect(response).not.toHaveProperty('siteDetailsDataComplete')
   })
 
   it('should return no consultations when the licence has none', () => {
