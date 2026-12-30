@@ -9,7 +9,6 @@ import {
 } from '../../helpers/find-consultations.js'
 import { getWhoMarineLicenceIsFor } from '../../helpers/get-who-marine-licence-is-for.js'
 import { isClosedConsultation } from '../../helpers/consultation-filter.js'
-import { applyTextRedactions } from '../../helpers/apply-text-redactions.js'
 import { RedactedMarineLicenceService } from '../../services/redacted-marine-licence.service.js'
 
 const projection = {
@@ -47,7 +46,6 @@ export const getConsultationController = {
         value: {
           consultation: {
             ...consultation,
-            ...applicationDetails,
             isClosed: isClosedConsultation(consultation, new Date()),
             whoMarineLicenceIsFor: await getWhoMarineLicenceIsFor(licence),
             projectBackground: licence.projectBackground
