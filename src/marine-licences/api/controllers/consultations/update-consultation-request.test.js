@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { updateConsultationRequestController } from './update-consultation-request.js'
 import {
   DYNAMICS_OUTBOUND_STATUS,
+  MAS_CONSULTATION_APPLICATION_TYPES,
   MAS_CONSULTATION_STATUS
 } from '../../../constants/marine-licence.js'
 import { config } from '../../../../config.js'
@@ -143,6 +144,44 @@ describe('PATCH /marine-licence/update-consultation-request', () => {
       message: `Consultation in Marine Licence ${id} has already been responded to`
     })
     expect(addToDynamicsQueue).not.toHaveBeenCalled()
+  })
+
+  test('should return 409 without updating when an application notification has closed', async () => {
+    const { mockMongo, mockHandler } = global
+    const updateOne = vi.fn()
+    vi.spyOn(mockMongo, 'collection').mockImplementation(function () {
+      return {
+        findOne: vi.fn().mockResolvedValue({
+          ...marineLicence,
+          consultationRequests: [
+            {
+              consultationStartDate: '2026-03-01T00:00:00.000Z',
+              daysToRespondForConsultees: 21,
+              consultees: [
+                {
+                  organisationId,
+                  consultationType:
+                    MAS_CONSULTATION_APPLICATION_TYPES.APPLICATION_NOTIFICATION,
+                  consultationStatus: MAS_CONSULTATION_STATUS.NO_RESPONSE_NEEDED
+                }
+              ]
+            }
+          ]
+        }),
+        updateOne
+      }
+    })
+
+    await expect(
+      updateConsultationRequestController.handler(
+        { db: mockMongo, payload, auth },
+        mockHandler
+      )
+    ).rejects.toMatchObject({
+      output: { statusCode: 409 },
+      message: `Consultation in Marine Licence ${id} is closed`
+    })
+    expect(updateOne).not.toHaveBeenCalled()
   })
 
   test('should return an error message if the database operation fails', async () => {

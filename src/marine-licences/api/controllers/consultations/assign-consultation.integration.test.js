@@ -165,7 +165,7 @@ describe('PATCH /marine-licence/assign-consultation - integration tests', async 
     expect(statusCode).toBe(404)
   })
 
-  test('returns 404 when the consultation has already been responded to', async () => {
+  test('assigns a consultation that has already been responded to', async () => {
     await insertMarineLicence({
       _id: marineLicenceId,
       consultationRequests: [
@@ -183,11 +183,13 @@ describe('PATCH /marine-licence/assign-consultation - integration tests', async 
 
     const { statusCode } = await assignConsultation()
 
-    expect(statusCode).toBe(404)
-    const unchanged = await findMarineLicence(marineLicenceId)
-    expect(unchanged.consultationRequests[0].consultees[0].assignedTo).toBe(
-      undefined
-    )
+    expect(statusCode).toBe(200)
+    const updated = await findMarineLicence(marineLicenceId)
+    expect(updated.consultationRequests[0].consultees[0]).toEqual({
+      ...consultee(consulteeOrgId),
+      consultationStatus: MAS_CONSULTATION_STATUS.RESPONDED,
+      assignedTo: contactId
+    })
   })
 
   test('returns 404 and assigns nothing when any licence is not a consultation for the organisation', async () => {

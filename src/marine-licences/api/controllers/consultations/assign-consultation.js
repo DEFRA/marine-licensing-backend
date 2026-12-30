@@ -4,7 +4,7 @@ import { ObjectId } from 'mongodb'
 import { collectionMarineLicences } from '../../../../shared/common/constants/db-collections.js'
 import { getConsulteeOrganisationIdFromAuthToken } from '../../../../shared/helpers/is-consultee-user.js'
 import { assignConsultationSchema } from '../../../models/consultation-request.js'
-import { RESPONDABLE_CONSULTATION_STATUSES } from '../../../constants/marine-licence.js'
+import { ASSIGNABLE_CONSULTATION_STATUSES } from '../../../constants/marine-licence.js'
 import { getAssignableContactIds } from './get-assignable-users.js'
 
 export const assignConsultationController = {
@@ -29,19 +29,19 @@ export const assignConsultationController = {
       }
 
       const marineLicences = db.collection(collectionMarineLicences)
-      const openForOrg = {
+      const assignableForOrg = {
         organisationId,
-        consultationStatus: { $in: RESPONDABLE_CONSULTATION_STATUSES }
+        consultationStatus: { $in: ASSIGNABLE_CONSULTATION_STATUSES }
       }
       const filter = {
         _id: { $in: ids.map((id) => ObjectId.createFromHexString(id)) },
-        'consultationRequests.consultees': { $elemMatch: openForOrg }
+        'consultationRequests.consultees': { $elemMatch: assignableForOrg }
       }
 
       const consultationCount = await marineLicences.countDocuments(filter)
       if (consultationCount !== ids.length) {
         throw Boom.notFound(
-          'Open consultation not found in one or more Marine Licences'
+          'Consultation not found in one or more Marine Licences'
         )
       }
 
@@ -58,11 +58,11 @@ export const assignConsultationController = {
         {
           arrayFilters: [
             // not `$[]`: it would fail on requests with null/missing consultees
-            { 'req.consultees': { $elemMatch: openForOrg } },
+            { 'req.consultees': { $elemMatch: assignableForOrg } },
             {
               'thisOrg.organisationId': organisationId,
               'thisOrg.consultationStatus': {
-                $in: RESPONDABLE_CONSULTATION_STATUSES
+                $in: ASSIGNABLE_CONSULTATION_STATUSES
               }
             }
           ]
