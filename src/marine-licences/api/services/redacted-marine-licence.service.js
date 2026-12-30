@@ -40,7 +40,7 @@ const redactValue = (value, redaction) => {
     return redaction.redactedText
   }
 
-  if (isObject(redaction) && !('withhold' in redaction)) {
+  if (isObject(redaction)) {
     return overlayRedactions(value, redaction)
   }
 

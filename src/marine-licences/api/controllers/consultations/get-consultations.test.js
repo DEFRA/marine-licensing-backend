@@ -219,6 +219,25 @@ describe('getConsultationsController', () => {
     expect(new Set(value.consultations.map((row) => row.id)).size).toBe(1)
   })
 
+  test('returns the redacted application name', async () => {
+    const value = await getConsultations([
+      licence(
+        'MLA/2026/40001',
+        [consultationRequest([consultee(consulteeOrgId)])],
+        {
+          projectName: 'Moorings for Jo Bloggs',
+          redactions: {
+            projectName: { redactedText: 'Moorings for ***REDACTED***' }
+          }
+        }
+      )
+    ])
+
+    expect(row(value, 'MLA/2026/40001').projectName).toBe(
+      'Moorings for ***REDACTED***'
+    )
+  })
+
   test('rejects a user without an approved Consultee role', async () => {
     const readerAuth = {
       ...auth,

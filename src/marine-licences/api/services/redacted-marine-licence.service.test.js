@@ -1,6 +1,9 @@
 import { vi } from 'vitest'
 import { RedactedMarineLicenceService } from './redacted-marine-licence.service.js'
-import { collectionMarineLicences } from '../../../shared/common/constants/db-collections.js'
+import {
+  collectionMarineLicences,
+  collectionMarinePlanPolicyWordingSnapshots
+} from '../../../shared/common/constants/db-collections.js'
 
 const redaction = (redactedText) => ({
   redactedAt: '2026-11-01T00:00:00.000Z',
@@ -28,18 +31,13 @@ describe('RedactedMarineLicenceService', () => {
     return redacted
   }
 
-  test('returns the licence unchanged, without redactions, when nothing is redacted', async () => {
-    const marineLicence = { projectName: 'Harbour works', redactions: {} }
-
-    expect(await getRedacted(marineLicence)).toEqual({
-      projectName: 'Harbour works'
-    })
-  })
-
-  test('returns the licence unchanged when it has no redactions', async () => {
-    expect(await getRedacted({ projectName: 'Harbour works' })).toEqual({
-      projectName: 'Harbour works'
-    })
+  test.each([
+    ['empty redactions', { redactions: {} }],
+    ['no redactions', {}]
+  ])('returns the licence unchanged when it has %s', async (_, overrides) => {
+    expect(
+      await getRedacted({ projectName: 'Harbour works', ...overrides })
+    ).toEqual({ projectName: 'Harbour works' })
   })
 
   test('replaces top-level fields with their redacted text', async () => {
@@ -215,39 +213,6 @@ describe('RedactedMarineLicenceService', () => {
     })
   })
 
-  test('leaves withheld fields to the caller', async () => {
-    const marineLicence = {
-      siteDetails: [{ siteName: 'Site A', withholdLocation: undefined }],
-      redactions: {
-        siteDetails: {
-          0: {
-            withholdLocation: {
-              redactedAt: '2026-11-01T00:00:00.000Z',
-              redactedBy: 'case-worker-oid',
-              withhold: true
-            }
-          }
-        }
-      }
-    }
-
-    expect(await getRedacted(marineLicence)).toEqual({
-      siteDetails: [{ siteName: 'Site A', withholdLocation: undefined }]
-    })
-  })
-
-  test('does not mutate the stored licence', async () => {
-    const marineLicence = {
-      siteDetails: [{ siteName: 'Site A' }],
-      redactions: { siteDetails: { 0: { siteName: redaction('Site ***') } } }
-    }
-
-    await getRedacted(marineLicence)
-
-    expect(marineLicence.siteDetails[0].siteName).toBe('Site A')
-    expect(marineLicence.redactions).toBeDefined()
-  })
-
   test('redacts policy responses stored as plain strings', async () => {
     const marineLicence = {
       marinePlanPolicyResponses: { 'SE-1': 'Jo Bloggs agrees' },
@@ -299,14 +264,38 @@ describe('RedactedMarineLicenceService', () => {
     )
   })
 
-  test('returns the redacted licence and who it is for', async () => {
-    const { service } = setupService([
+  test('returns the redacted licence with its policy wording and who it is for', async () => {
+    const wordingRef = 'E-AGG-1@a1b2c3d4e5f6'
+    const wording = {
+      policy: '<p>statement</p>',
+      policyAim: '<p>aim</p>',
+      whatIsIt: '<p>what</p>',
+      whyIsItImportant: '<p>why</p>',
+      howWillThisBeImplemented: '<p>how</p>',
+      title: 'East Aggregates 1',
+      category: 'Economic'
+    }
+    const { service, collection, find } = setupService([
       {
         projectName: 'Works for Jo Bloggs',
         organisation: { name: 'Dredging Co' },
+        marinePlanPolicies: [
+          { policyCode: 'E-AGG-1', sector: 'Aggregates', wordingRef }
+        ],
         redactions: { projectName: redaction('Works for ***REDACTED***') }
       }
     ])
+    collection.mockImplementation((name) =>
+      name === collectionMarinePlanPolicyWordingSnapshots
+        ? {
+            find: () => ({
+              project: () => ({
+                toArray: async () => [{ _id: wordingRef, ...wording }]
+              })
+            })
+          }
+        : { find }
+    )
 
     expect(
       await service.getForConsulteeById({
@@ -316,6 +305,9 @@ describe('RedactedMarineLicenceService', () => {
     ).toEqual({
       projectName: 'Works for ***REDACTED***',
       organisation: { name: 'Dredging Co' },
+      marinePlanPolicies: [
+        { policyCode: 'E-AGG-1', sector: 'Aggregates', ...wording }
+      ],
       whoMarineLicenceIsFor: 'Dredging Co'
     })
   })

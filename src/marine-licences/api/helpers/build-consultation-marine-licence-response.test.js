@@ -37,18 +37,7 @@ describe('buildConsultationMarineLicenceResponse', () => {
     ])
   })
 
-  it('should omit the task list fields', () => {
-    const response = buildConsultationMarineLicenceResponse(
-      { _id: mockId },
-      request,
-      'org-1'
-    )
-
-    expect(response).not.toHaveProperty('taskList')
-    expect(response).not.toHaveProperty('siteDetailsDataComplete')
-  })
-
-  it('should omit the original activity answers', () => {
+  it('should omit the task list fields and original activity answers', () => {
     const response = buildConsultationMarineLicenceResponse(
       {
         _id: mockId,
@@ -58,6 +47,8 @@ describe('buildConsultationMarineLicenceResponse', () => {
       'org-1'
     )
 
+    expect(response).not.toHaveProperty('taskList')
+    expect(response).not.toHaveProperty('siteDetailsDataComplete')
     expect(response).not.toHaveProperty('mcmsContext')
   })
 
