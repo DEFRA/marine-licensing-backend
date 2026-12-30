@@ -33,6 +33,8 @@ in `src/<domain>/models/`, colocated `.test.js`, and register the route in
   (`addAuditFields` in `src/shared/common/helpers/mongodb.js`), after
   validation: create fields on authenticated POST, update fields on
   authenticated PUT/PATCH, nothing on GET/DELETE or unauthenticated requests.
+- Consultee-facing reads go through `RedactedMarineLicenceService`;
+  `MarineLicenceService` returns the original, unredacted text.
 
 ## Auth
 

@@ -3,7 +3,19 @@ import { StatusCodes } from 'http-status-codes'
 import { ObjectId } from 'mongodb'
 import { getConsulteeOrganisationIdFromAuthToken } from '../../../../shared/helpers/is-consultee-user.js'
 import { getMarineLicence } from '../../../models/get-marine-licence.js'
-import { findConsultations } from '../../helpers/find-consultations.js'
+import {
+  consultationProjection,
+  toConsultations
+} from '../../helpers/find-consultations.js'
+import { getWhoMarineLicenceIsFor } from '../../helpers/get-who-marine-licence-is-for.js'
+import { RedactedMarineLicenceService } from '../../services/redacted-marine-licence.service.js'
+
+const projection = {
+  ...consultationProjection,
+  organisation: 1,
+  contactId: 1,
+  projectBackground: 1
+}
 
 export const getConsultationController = {
   options: {
@@ -14,17 +26,30 @@ export const getConsultationController = {
   handler: async (request, h) => {
     const { db, auth, params } = request
     const organisationId = getConsulteeOrganisationIdFromAuthToken(auth)
+    const _id = ObjectId.createFromHexString(params.id)
 
-    const [consultation] = await findConsultations(db, organisationId, {
-      _id: ObjectId.createFromHexString(params.id)
-    })
+    const [licence] = await new RedactedMarineLicenceService({
+      db
+    }).findForConsultee(organisationId, { filter: { _id }, projection })
+    const [consultation] = licence
+      ? toConsultations(licence, organisationId)
+      : []
 
     if (!consultation) {
       throw Boom.notFound('Consultation not found')
     }
 
     return h
-      .response({ message: 'success', value: { consultation } })
+      .response({
+        message: 'success',
+        value: {
+          consultation: {
+            ...consultation,
+            whoMarineLicenceIsFor: await getWhoMarineLicenceIsFor(licence),
+            projectBackground: licence.projectBackground
+          }
+        }
+      })
       .code(StatusCodes.OK)
   }
 }
