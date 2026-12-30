@@ -24,8 +24,6 @@ const overlayRedactions = (value, redactions) => {
 
     result[key] = redactValue(value[key], redaction)
 
-    // Coded fields are stored beside a display copy (activitySubType and
-    // activitySubTypeLabel) that would otherwise reveal the redacted value.
     const labelKey = `${key}Label`
     if (isTextRedaction(redaction) && labelKey in value) {
       result[labelKey] = redaction.redactedText
@@ -47,8 +45,6 @@ const redactValue = (value, redaction) => {
   return value
 }
 
-// Policy responses are redacted at `<policyCode>.response`, a path that legacy
-// responses stored as plain strings don't have.
 const normalisePolicyResponses = ({
   marinePlanPolicyResponses,
   ...marineLicence
@@ -64,8 +60,7 @@ const normalisePolicyResponses = ({
   })
 })
 
-// Uploaded files keep the site name in their feature properties, under keys that
-// vary by file type, so all properties are cleared when the name is redacted.
+// Uploaded files repeat the site name in properties whose keys vary by file type.
 const clearRedactedSiteProperties = (siteDetails, redactions) =>
   siteDetails.map((site, index) =>
     isTextRedaction(redactions?.[index]?.siteName) && site.geoJSON?.features
@@ -82,9 +77,6 @@ const clearRedactedSiteProperties = (siteDetails, redactions) =>
       : site
   )
 
-// Redactions mirror the licence's own shape (see buildFieldPath), so each
-// redactedText replaces the value at the same path. Withheld locations and
-// documents are not text and are left for the caller to handle.
 const applyTextRedactions = ({ redactions, ...marineLicence }) => {
   const redacted = overlayRedactions(
     normalisePolicyResponses(marineLicence),
