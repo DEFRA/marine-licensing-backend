@@ -37,15 +37,19 @@ describe('buildConsultationMarineLicenceResponse', () => {
     ])
   })
 
-  it('should omit the task list fields', () => {
+  it('should omit the task list fields and original activity answers', () => {
     const response = buildConsultationMarineLicenceResponse(
-      { _id: mockId },
+      {
+        _id: mockId,
+        mcmsContext: { activity: { code: 'CON', label: 'Construction' } }
+      },
       request,
       'org-1'
     )
 
     expect(response).not.toHaveProperty('taskList')
     expect(response).not.toHaveProperty('siteDetailsDataComplete')
+    expect(response).not.toHaveProperty('mcmsContext')
   })
 
   it('should return no consultations when the licence has none', () => {

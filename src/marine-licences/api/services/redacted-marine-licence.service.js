@@ -40,7 +40,7 @@ const redactValue = (value, redaction) => {
     return redaction.redactedText
   }
 
-  if (isObject(redaction) && !('withhold' in redaction)) {
+  if (isObject(redaction)) {
     return overlayRedactions(value, redaction)
   }
 
@@ -64,11 +64,43 @@ const normalisePolicyResponses = ({
   })
 })
 
+// Uploaded files keep the site name in their feature properties, under keys that
+// vary by file type, so all properties are cleared when the name is redacted.
+const clearRedactedSiteProperties = (siteDetails, redactions) =>
+  siteDetails.map((site, index) =>
+    isTextRedaction(redactions?.[index]?.siteName) && site.geoJSON?.features
+      ? {
+          ...site,
+          geoJSON: {
+            ...site.geoJSON,
+            features: site.geoJSON.features.map((feature) => ({
+              ...feature,
+              properties: {}
+            }))
+          }
+        }
+      : site
+  )
+
 // Redactions mirror the licence's own shape (see buildFieldPath), so each
 // redactedText replaces the value at the same path. Withheld locations and
 // documents are not text and are left for the caller to handle.
-const applyTextRedactions = ({ redactions, ...marineLicence }) =>
-  overlayRedactions(normalisePolicyResponses(marineLicence), redactions ?? {})
+const applyTextRedactions = ({ redactions, ...marineLicence }) => {
+  const redacted = overlayRedactions(
+    normalisePolicyResponses(marineLicence),
+    redactions ?? {}
+  )
+
+  return {
+    ...redacted,
+    ...(redacted.siteDetails && {
+      siteDetails: clearRedactedSiteProperties(
+        redacted.siteDetails,
+        redactions?.siteDetails
+      )
+    })
+  }
+}
 
 export class RedactedMarineLicenceService {
   constructor({ db }) {
