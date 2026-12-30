@@ -1,9 +1,11 @@
 import { buildMarineLicenceResponse } from './build-marine-licence-response.js'
 
-// Both are worked out from field values, which are redacted by this point.
+// The task list fields are worked out from values that are redacted by this point.
+// mcmsContext repeats the applicant's activity answers, which may be redacted.
 const FIELDS_TO_DROP_FROM_CONSULTEE_RESPONSE = [
   'taskList',
-  'siteDetailsDataComplete'
+  'siteDetailsDataComplete',
+  'mcmsContext'
 ]
 
 export const buildConsultationMarineLicenceResponse = (

@@ -157,6 +157,50 @@ describe('RedactedMarineLicenceService', () => {
     })
   })
 
+  test('clears the uploaded feature properties of sites with a redacted name', async () => {
+    const buildSite = (siteName) => ({
+      siteName,
+      geoJSON: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [-3.5, 50.3] },
+            properties: { name: siteName, SITE_NAME: siteName }
+          }
+        ]
+      }
+    })
+    const otherSite = buildSite('Site B')
+    const marineLicence = {
+      siteDetails: [buildSite('Mooring for Jo Bloggs'), otherSite],
+      redactions: {
+        siteDetails: {
+          0: { siteName: redaction('Mooring for ***REDACTED***') }
+        }
+      }
+    }
+
+    expect(await getRedacted(marineLicence)).toEqual({
+      siteDetails: [
+        {
+          siteName: 'Mooring for ***REDACTED***',
+          geoJSON: {
+            type: 'FeatureCollection',
+            features: [
+              {
+                type: 'Feature',
+                geometry: { type: 'Point', coordinates: [-3.5, 50.3] },
+                properties: {}
+              }
+            ]
+          }
+        },
+        otherSite
+      ]
+    })
+  })
+
   test('ignores redactions for fields the licence does not have', async () => {
     const marineLicence = {
       siteDetails: [{ siteName: 'Site A' }],
