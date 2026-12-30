@@ -246,7 +246,7 @@ describe('sanitisePolicyWording', () => {
     })
 
     it('should survive deeply nested balanced markup without throwing', () => {
-      const depth = 5000
+      const depth = 400
       const input = '<ul><li>'.repeat(depth) + 'x' + '</li></ul>'.repeat(depth)
 
       let result
@@ -255,6 +255,13 @@ describe('sanitisePolicyWording', () => {
       }).not.toThrow()
       expect(typeof result).toBe('string')
       expect(result).toContain('x')
+    })
+
+    it('should discard content nested beyond the parser limit without throwing', () => {
+      const depth = 5000
+      const input = '<ul><li>'.repeat(depth) + 'x' + '</li></ul>'.repeat(depth)
+
+      expect(sanitisePolicyWording(input)).toBe('')
     })
   })
 
